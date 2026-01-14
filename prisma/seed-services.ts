@@ -198,6 +198,11 @@ async function main() {
               order: index,
             }
 
+            // Enhanced: Handle conditional logic
+            if (question.condition) {
+              questionData.condition = question.condition
+            }
+
             if (question.options && Array.isArray(question.options)) {
               questionData.options = {
                 create: question.options.map((opt: any) => ({

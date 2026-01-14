@@ -8,9 +8,32 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
-// Portfolio Model
+// User Model - Authentication and user management
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String
+  name          String?
+  role          String   @default("user") // 'user' or 'admin'
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  lastLoginAt   DateTime?
+
+  // Relationships
+  portfolios    Portfolio[]
+  blogPosts     Blog[]
+  bookingSessions BookingSession[]
+
+  @@index([email])
+  @@index([role])
+  @@map("users")
+}
+
+// Portfolio Model - Enhanced with case study fields
 model Portfolio {
   id              String   @id @default(uuid())
   title           String
@@ -25,11 +48,32 @@ model Portfolio {
   services        String[]
   gallery         String[]
   link            String?
+  
+  // Enhanced: Case study specific fields from cases-database.js
+  rating          Float?   @default(0.0)
+  bio             String?  @db.Text
+  pdfShowcases    String?  // URL to PDF showcase
+  overlayText     String?  @db.Text // HTML overlay
+  itemBadge       String?  @db.Text // HTML badges
+  countViews      Int      @default(0)
+  company         String? // Company name (separate from client)
+  
+  // User relationship
+  createdById     String?
+  createdBy       User?    @relation(fields: [createdById], references: [id])
+  
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
+  // Relationships
+  relatedCases    PortfolioRelation[] @relation("PortfolioAsSource")
+  relatedTo       PortfolioRelation[] @relation("PortfolioAsRelated")
+
   @@index([slug])
   @@index([category])
+  @@index([rating])
+  @@index([countViews])
+  @@index([createdById])
   @@map("portfolios")
 }
 
@@ -45,11 +89,21 @@ model Blog {
   tags          String[]
   readTime      Int      @default(5)
   featuredImage String?
+  viewCount     Int      @default(0)
+  likeCount     Int      @default(0)
+  
+  // User relationship
+  authorId      String?
+  authorUser    User?    @relation(fields: [authorId], references: [id])
+  
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   @@index([slug])
   @@index([author])
+  @@index([viewCount])
+  @@index([likeCount])
+  @@index([authorId])
   @@map("blogs")
 }
 
@@ -76,18 +130,27 @@ model Shop {
   @@map("shops")
 }
 
-// Service Category Model
+// Service Category Model - Enhanced with metadata
 model ServiceCategory {
   id        String   @id @default(uuid())
   slug      String   @unique
   name      String
   nameRu    String
   icon      String?
+  
+  // Enhanced: Metadata from categories-enhanced.js
+  description     String?  @db.Text
+  coverImg        String?  // URL to cover image
+  randomImages    String?  // URL to random images
+  image           String?  // Main category image
+  
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   subcategories ServiceSubcategory[]
   pricing       Pricing?
+  mappings      ServiceCategoryMapping[]
+  translations  ServiceTranslation[]
 
   @@index([slug])
   @@map("service_categories")
@@ -120,12 +183,13 @@ model ServiceItem {
   updatedAt     DateTime @updatedAt
 
   subcategory ServiceSubcategory @relation(fields: [subcategoryId], references: [id], onDelete: Cascade)
+  translations ServiceTranslation[]
 
   @@index([subcategoryId])
   @@map("service_items")
 }
 
-// Client Type Model
+// Client Type Model - Enhanced with mappings
 model ClientType {
   id        String   @id @default(uuid())
   slug      String   @unique
@@ -135,6 +199,9 @@ model ClientType {
   multiplier Float    @default(1.0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  // Enhanced: Service category mappings
+  mappings ServiceCategoryMapping[]
 
   @@index([slug])
   @@map("client_types")
@@ -156,7 +223,7 @@ model BriefType {
   @@map("brief_types")
 }
 
-// Brief Question Model
+// Brief Question Model - Enhanced with conditional logic
 model BriefQuestion {
   id          String   @id @default(uuid())
   key         String
@@ -165,6 +232,10 @@ model BriefQuestion {
   placeholder String?
   briefTypeId String
   order       Int      @default(0)
+  
+  // Enhanced: Conditional logic support from brief-questions.js
+  condition   Json?    // { key: string, value: string } for conditional questions
+  
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -204,4 +275,176 @@ model Pricing {
 
   @@index([categoryId])
   @@map("pricings")
+}
+
+// ============================================================================
+// NEW MODELS
+// ============================================================================
+
+// Portfolio Relation Model - For related cases relationships
+model PortfolioRelation {
+  id            String   @id @default(uuid())
+  portfolioId   String
+  relatedId     String
+  createdAt     DateTime @default(now())
+
+  portfolio     Portfolio @relation("PortfolioAsSource", fields: [portfolioId], references: [id], onDelete: Cascade)
+  related       Portfolio @relation("PortfolioAsRelated", fields: [relatedId], references: [id], onDelete: Cascade)
+
+  @@unique([portfolioId, relatedId])
+  @@index([portfolioId])
+  @@index([relatedId])
+  @@map("portfolio_relations")
+}
+
+// Gallery Item Model - For video/media gallery content from gallery-database.js
+model GalleryItem {
+  id            String   @id @default(uuid())
+  name          String
+  rating        Float    @default(0.0)
+  category      String   // "Motion", "Graphic Design", "3D", etc.
+  itemType      String   // "Teaser / Trailer", "Promo Video", "Logotype", etc.
+  company       String?  // Company name
+  videoUrl      String?  // YouTube or video URL
+  overlay       String?  @db.Text // HTML overlay
+  filesLink     String?  // Comma-separated file URLs
+  pdfEmbed      String?  @db.Text // PDF embed HTML
+  itemPic       String?  // Item picture identifier
+  youtubePic    String?  // YouTube thumbnail
+  mainImg       String?  // Main image URL
+  pills         String?  @db.Text // HTML badges
+  image         String?  // Image URL
+  joinedGallery String?  // Comma-separated gallery image URLs
+  joinedFiles   String?  // Comma-separated file URLs
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([category])
+  @@index([itemType])
+  @@index([company])
+  @@index([rating])
+  @@map("gallery_items")
+}
+
+// Service Translation Model - For translation system from services-database.js
+model ServiceTranslation {
+  id            String   @id @default(uuid())
+  key           String   // Translation key
+  valueEn       String   // English value
+  valueRu       String   // Russian value
+  categoryId    String?  // Optional: link to category
+  itemId        String?  // Optional: link to service item
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  category ServiceCategory? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  item     ServiceItem?     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([key])
+  @@index([categoryId])
+  @@index([itemId])
+  @@map("service_translations")
+}
+
+// Service Category Mapping - For service-to-category matrix from Request Options.csv
+model ServiceCategoryMapping {
+  id            String   @id @default(uuid())
+  categoryId   String
+  serviceName  String   // Service name from CSV
+  clientTypeId String?  // Optional: specific to client type
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  category  ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  clientType ClientType?   @relation(fields: [clientTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, serviceName, clientTypeId])
+  @@index([categoryId])
+  @@index([serviceName])
+  @@index([clientTypeId])
+  @@map("service_category_mappings")
+}
+
+// Booking Session Model - Tracks user booking flow (renamed from OnboardingSession)
+model BookingSession {
+  id            String   @id @default(uuid())
+  currentStep   Int      @default(0)
+  totalSteps    Int      @default(12)
+  mode          String   @default("booking") // 'booking' or 'brief'
+  selectedBriefType String?
+  briefStep     Int      @default(0)
+  selectedServiceCategory String?
+  selectedService String?
+  currentCategoryIndex Int @default(0)
+  isCompleted   Boolean  @default(false)
+  
+  // User relationship
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id])
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  answers       BookingAnswer[]
+  multiSelectGroups BookingMultiSelect[]
+
+  @@index([isCompleted])
+  @@index([mode])
+  @@index([userId])
+  @@map("booking_sessions")
+}
+
+// Booking Answer Model - Stores individual answers (renamed from OnboardingAnswer)
+model BookingAnswer {
+  id            String   @id @default(uuid())
+  sessionId     String
+  questionKey   String
+  value         String   @db.Text // JSON string for complex values
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  session BookingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, questionKey])
+  @@index([sessionId])
+  @@index([questionKey])
+  @@map("booking_answers")
+}
+
+// Booking Multi-Select Model - Stores multi-select group values (renamed from OnboardingMultiSelect)
+model BookingMultiSelect {
+  id            String   @id @default(uuid())
+  sessionId     String
+  groupKey      String
+  values        String[] // Array of selected values
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  session BookingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, groupKey])
+  @@index([sessionId])
+  @@index([groupKey])
+  @@map("booking_multi_selects")
+}
+
+// Brief Submission Model - Stores completed brief submissions
+model BriefSubmission {
+  id            String   @id @default(uuid())
+  briefType     String   // Brief type slug
+  sessionId     String?  // Optional link to booking session
+  answers       Json     // All brief answers as JSON
+  userInfo      Json?    // User contact information
+  telegramSent  Boolean  @default(false)
+  telegramChatId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([briefType])
+  @@index([sessionId])
+  @@index([telegramSent])
+  @@map("brief_submissions")
 }

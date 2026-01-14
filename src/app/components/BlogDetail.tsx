@@ -1,11 +1,57 @@
+import { useState, useEffect, useRef } from 'react';
 import { BlogPost } from '@/data/database';
+import { isArticleLiked, toggleLikeArticle } from '@/lib/like-storage';
+import { incrementViewCount } from '@/lib/blog-api';
 
 interface BlogDetailProps {
   post: BlogPost;
   onBack: () => void;
+  onLike?: (slug: string) => void;
 }
 
-export function BlogDetail({ post, onBack }: BlogDetailProps) {
+export function BlogDetail({ post, onBack, onLike }: BlogDetailProps) {
+  const [isLiked, setIsLiked] = useState<boolean>(false);
+  const [likeCount, setLikeCount] = useState<number>(post.likeCount || 0);
+  const [viewCount, setViewCount] = useState<number>(post.viewCount || 0);
+  const viewCountIncremented = useRef(false);
+
+  // Check if article is liked on mount
+  useEffect(() => {
+    setIsLiked(isArticleLiked(post.id));
+  }, [post.id]);
+
+  // Increment view count on mount (debounced)
+  useEffect(() => {
+    if (!viewCountIncremented.current) {
+      viewCountIncremented.current = true;
+      // Debounce view count increment
+      const timer = setTimeout(() => {
+        incrementViewCount(post.slug);
+        setViewCount((prev) => prev + 1);
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [post.slug]);
+
+  const handleLikeClick = async () => {
+    const newLiked = toggleLikeArticle(post.id);
+    setIsLiked(newLiked);
+    
+    // Optimistic update
+    setLikeCount((prev) => newLiked ? prev + 1 : prev - 1);
+    
+    // Call API
+    if (onLike) {
+      try {
+        await onLike(post.slug);
+      } catch (error) {
+        console.error('Error incrementing like count:', error);
+        // Revert optimistic update on error
+        setIsLiked(!newLiked);
+        setLikeCount((prev) => newLiked ? prev - 1 : prev + 1);
+      }
+    }
+  };
   // Simple markdown-like content rendering
   const renderContent = (content: string) => {
     const lines = content.split('\n');
@@ -140,6 +186,16 @@ export function BlogDetail({ post, onBack }: BlogDetailProps) {
               src={post.featuredImage}
               alt={post.title}
               className="w-full h-full object-cover"
+              loading="lazy"
+              onError={(e) => {
+                // Fallback to placeholder on error
+                const target = e.target as HTMLImageElement;
+                target.style.display = 'none';
+                const placeholder = target.parentElement;
+                if (placeholder) {
+                  placeholder.innerHTML = '<div class="w-full h-full flex items-center justify-center text-[#fff200] text-6xl bg-[#3d3d3d]">📝</div>';
+                }
+              }}
             />
           </div>
         </div>
@@ -152,7 +208,7 @@ export function BlogDetail({ post, onBack }: BlogDetailProps) {
         </h1>
 
         {/* Meta Information */}
-        <div className="flex flex-wrap items-center gap-[16px] mb-[32px] text-[14px] font-['Inter_Tight',sans-serif] text-[rgba(255,255,255,0.6)]">
+        <div className="flex flex-wrap items-center gap-[16px] mb-[24px] text-[14px] font-['Inter_Tight',sans-serif] text-[rgba(255,255,255,0.6)]">
           <span>{new Date(post.date).toLocaleDateString('ru-RU', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
           <span>•</span>
           <span>{post.author}</span>
@@ -162,6 +218,43 @@ export function BlogDetail({ post, onBack }: BlogDetailProps) {
               <span>{post.readTime} мин чтения</span>
             </>
           )}
+          {viewCount > 0 && (
+            <>
+              <span>•</span>
+              <span className="flex items-center gap-[4px]">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                {viewCount} просмотров
+              </span>
+            </>
+          )}
+        </div>
+
+        {/* Like Button */}
+        <div className="mb-[32px]">
+          <button
+            onClick={handleLikeClick}
+            className={`flex items-center gap-[8px] px-[16px] py-[8px] rounded-[8px] transition-all duration-300 ${
+              isLiked
+                ? 'bg-[#fff200] text-black'
+                : 'bg-[#3d3d3d] text-white hover:bg-[#4d4d4d]'
+            }`}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill={isLiked ? 'currentColor' : 'none'}
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+            </svg>
+            <span className="font-medium">{likeCount}</span>
+            <span>{isLiked ? 'Понравилось' : 'Нравится'}</span>
+          </button>
         </div>
 
         {/* Tags */}

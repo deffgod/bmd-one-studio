@@ -1,18 +1,23 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Header } from '@/app/components/Header';
 import { NavigationButton } from '@/app/components/NavigationButton';
 import { ProjectCard } from '@/app/components/ProjectCard';
 import { PortfolioDetail } from '@/app/components/PortfolioDetail';
+import { PortfolioGrid } from '@/app/components/PortfolioGrid';
+import { BlogList } from '@/app/components/BlogList';
 import { BlogDetail } from '@/app/components/BlogDetail';
-import { ShopDetail } from '@/app/components/ShopDetail';
-import { HomeIcon, WorksIcon, ThoughtsIcon, ShopIcon, EmailIcon, TelegramIcon } from '@/app/components/Icons';
-import { portfolioDatabase, blogDatabase, shopDatabase, getPortfolioItem, getBlogPost, getShopItem } from '@/data/database';
+import { Booking } from '@/app/components/Booking';
+import { AdminPanel } from '@/app/components/admin/AdminPanel';
+import { HomeIcon, WorksIcon, ThoughtsIcon, EmailIcon, TelegramIcon, OnboardingIcon, AdminIcon } from '@/app/components/Icons';
+import { portfolioDatabase, blogDatabase, getPortfolioItem, getBlogPost } from '@/data/database';
 
-type Section = 'home' | 'works' | 'thoughts' | 'shop' | 'portfolio-detail' | 'blog-detail' | 'shop-detail';
+type Section = 'home' | 'works' | 'thoughts' | 'booking' | 'portfolio-detail' | 'blog-detail' | 'admin';
 
 export default function App() {
   const [activeSection, setActiveSection] = useState<Section>('home');
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
+  const [selectedBlogPost, setSelectedBlogPost] = useState<import('@/data/database').BlogPost | null>(null);
+  
 
   // Handlers for detail pages
   const handlePortfolioClick = (slug: string) => {
@@ -20,14 +25,20 @@ export default function App() {
     setActiveSection('portfolio-detail');
   };
 
-  const handleBlogClick = (slug: string) => {
+  const handleBlogClick = async (slug: string) => {
     setSelectedItem(slug);
     setActiveSection('blog-detail');
-  };
-
-  const handleShopClick = (slug: string) => {
-    setSelectedItem(slug);
-    setActiveSection('shop-detail');
+    // Fetch blog post from API
+    try {
+      const { getBlogPostBySlug } = await import('@/lib/blog-helpers');
+      const post = await getBlogPostBySlug(slug);
+      setSelectedBlogPost(post);
+    } catch (error) {
+      console.error('Error loading blog post:', error);
+      // Fallback to static data
+      const post = getBlogPost(slug);
+      setSelectedBlogPost(post || null);
+    }
   };
 
   const handleBack = () => {
@@ -35,14 +46,24 @@ export default function App() {
       setActiveSection('works');
     } else if (activeSection === 'blog-detail') {
       setActiveSection('thoughts');
-    } else if (activeSection === 'shop-detail') {
-      setActiveSection('shop');
     }
     setSelectedItem(null);
+    setSelectedBlogPost(null);
+  };
+
+  const handleBlogLike = async (slug: string) => {
+    // Like handler - increments like count via API
+    try {
+      const { incrementLikeCount } = await import('@/lib/blog-api.js');
+      await incrementLikeCount(slug);
+    } catch (error) {
+      console.error('Error liking blog post:', error);
+      // Error is handled by component with optimistic update revert
+    }
   };
 
   return (
-    <div className="bg-black min-h-screen w-full flex flex-col lg:flex-row overflow-x-hidden">
+    <div className="bg-black min-h-screen w-full flex flex-col lg:flex-row overflow-x-hidden p-2 gap-2">
       {/* Sidebar */}
       <aside className="lg:w-[342px] bg-black flex-shrink-0 lg:h-screen lg:sticky lg:top-0 p-[8px] flex flex-col gap-[8px] overflow-y-auto">
         <Header />
@@ -71,11 +92,18 @@ export default function App() {
             onClick={() => setActiveSection('thoughts')}
           />
           <NavigationButton
-            icon={<ShopIcon />}
-            title="Shop"
-            description="Services and digital products. Take a look around."
-            isActive={activeSection === 'shop'}
-            onClick={() => setActiveSection('shop')}
+            icon={<OnboardingIcon />}
+            title="Booking"
+            description="Заполните опросник для получения персонального предложения"
+            isActive={activeSection === 'booking'}
+            onClick={() => setActiveSection('booking')}
+          />
+          <NavigationButton
+            icon={<AdminIcon />}
+            title="Admin"
+            description="Content management and administration"
+            isActive={activeSection === 'admin'}
+            onClick={() => setActiveSection('admin')}
           />
         </nav>
 
@@ -96,23 +124,23 @@ export default function App() {
             onClick={() => setActiveSection('thoughts')}
           />
           <NavigationButton
-            icon={<ShopIcon />}
-            title="Shop"
-            description="Services and digital products. Take a look around."
-            isActive={activeSection === 'shop'}
-            onClick={() => setActiveSection('shop')}
+            icon={<OnboardingIcon />}
+            title="Booking"
+            description="Заполните опросник для получения персонального предложения"
+            isActive={activeSection === 'booking'}
+            onClick={() => setActiveSection('booking')}
           />
           <NavigationButton
             icon={<EmailIcon />}
             title="Email"
             description="Have a project in mind? Let's get connected!"
-            onClick={() => window.location.href = 'mailto:hello@bmdone.studio'}
+            onClick={() => window.location.href = 'mailto:bmdonestudio@gmail.com'}
           />
           <NavigationButton
             icon={<TelegramIcon />}
             title="Telegram"
             description="Fast reply"
-            onClick={() => window.open('https://t.me/bmdone', '_blank')}
+            onClick={() => window.open('https://t.me/brandmaker1', '_blank')}
           />
         </nav>
       </aside>
@@ -126,7 +154,7 @@ export default function App() {
                 Hi, I'm Brandmaker
               </h2>
               <p className="text-[16px] font-['Inter_Tight',sans-serif] text-[rgba(255,255,255,0.8)] leading-[1.6]">
-                A digital design geek with a knack for transforming online spaces. I've been in the game for 10 years, focusing on creating practical and attractive online experiences.
+                A digital design geek with a knack for transforming online spaces. I've been in the game for 16 years, focusing on creating practical and attractive online experiences.
               </p>
             </div>
             
@@ -160,17 +188,7 @@ export default function App() {
         )}
 
         {activeSection === 'works' && (
-          <div className="flex flex-col gap-[8px] max-w-[1200px] mx-auto">
-            {portfolioDatabase.map((project) => (
-              <ProjectCard 
-                key={project.id} 
-                title={project.title}
-                image={project.image}
-                slug={project.slug}
-                onClick={handlePortfolioClick}
-              />
-            ))}
-          </div>
+          <PortfolioGrid onItemClick={handlePortfolioClick} />
         )}
 
         {activeSection === 'portfolio-detail' && selectedItem && (
@@ -181,86 +199,23 @@ export default function App() {
         )}
 
         {activeSection === 'thoughts' && (
-          <div className="flex flex-col gap-[24px] max-w-[1200px] mx-auto">
-            <div className="bg-[#171717] rounded-[12px] p-[24px] border border-[#3d3d3d]">
-              <h2 className="text-[36px] font-['Inter_Tight',sans-serif] font-semibold text-white mb-[16px]">
-                Thoughts
-              </h2>
-              <p className="text-[16px] font-['Inter_Tight',sans-serif] text-[rgba(255,255,255,0.8)] leading-[1.6] mb-[24px]">
-                Writings from my journey as a solopreneur. Here I share insights, lessons learned, and thoughts on design, business, and creativity.
-              </p>
-              
-              <div className="flex flex-col gap-[16px]">
-                {blogDatabase.map((post) => (
-                  <article
-                    key={post.id}
-                    onClick={() => handleBlogClick(post.slug)}
-                    className="bg-black rounded-[8px] p-[20px] border border-[#3d3d3d] hover:border-[#fff200] transition-all duration-300 cursor-pointer"
-                  >
-                    <h3 className="text-[20px] font-['Inter_Tight',sans-serif] font-semibold text-white mb-[8px]">
-                      {post.title}
-                    </h3>
-                    <p className="text-[14px] font-['Inter_Tight',sans-serif] text-[rgba(255,255,255,0.6)] mb-[8px]">
-                      {new Date(post.date).toLocaleDateString('ru-RU', { year: 'numeric', month: 'long', day: 'numeric' })}
-                    </p>
-                    <p className="text-[14px] font-['Inter_Tight',sans-serif] text-[rgba(255,255,255,0.8)] leading-[1.6]">
-                      {post.excerpt}
-                    </p>
-                  </article>
-                ))}
-              </div>
-            </div>
+          <BlogList onItemClick={handleBlogClick} onLike={handleBlogLike} />
+        )}
+
+        {activeSection === 'blog-detail' && selectedBlogPost && (
+          <BlogDetail post={selectedBlogPost} onBack={handleBack} onLike={handleBlogLike} />
+        )}
+
+
+
+        {activeSection === 'booking' && (
+          <div className="h-[calc(100vh-16px)] bg-black">
+            <Booking />
           </div>
         )}
 
-        {activeSection === 'blog-detail' && selectedItem && (
-          (() => {
-            const post = getBlogPost(selectedItem);
-            return post ? <BlogDetail post={post} onBack={handleBack} /> : null;
-          })()
-        )}
-
-        {activeSection === 'shop' && (
-          <div className="flex flex-col gap-[24px] max-w-[1200px] mx-auto">
-            <div className="bg-[#171717] rounded-[12px] p-[24px] border border-[#3d3d3d]">
-              <h2 className="text-[36px] font-['Inter_Tight',sans-serif] font-semibold text-white mb-[16px]">
-                Shop
-              </h2>
-              <p className="text-[16px] font-['Inter_Tight',sans-serif] text-[rgba(255,255,255,0.8)] leading-[1.6] mb-[24px]">
-                Services and digital products. Take a look around.
-              </p>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-[16px]">
-                {shopDatabase.map((item) => (
-                  <div
-                    key={item.id}
-                    onClick={() => handleShopClick(item.slug)}
-                    className="bg-black rounded-[8px] p-[20px] border border-[#3d3d3d] hover:border-[#fff200] transition-all duration-300 cursor-pointer group"
-                  >
-                    <div className="aspect-square bg-[#3d3d3d] rounded-[8px] mb-[16px] flex items-center justify-center group-hover:bg-[#fff200] transition-all duration-300">
-                      <span className="text-[48px]">{item.image}</span>
-                    </div>
-                    <h3 className="text-[20px] font-['Inter_Tight',sans-serif] font-semibold text-white mb-[8px]">
-                      {item.title}
-                    </h3>
-                    <p className="text-[14px] font-['Inter_Tight',sans-serif] text-[rgba(255,255,255,0.6)] mb-[12px]">
-                      {item.description}
-                    </p>
-                    <p className="text-[18px] font-['Inter_Tight',sans-serif] font-semibold text-[#fff200]">
-                      {item.currency === 'USD' ? `$${item.price}` : `${item.price} ${item.currency}`}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {activeSection === 'shop-detail' && selectedItem && (
-          (() => {
-            const item = getShopItem(selectedItem);
-            return item ? <ShopDetail item={item} onBack={handleBack} /> : null;
-          })()
+        {activeSection === 'admin' && (
+          <AdminPanel />
         )}
       </main>
     </div>

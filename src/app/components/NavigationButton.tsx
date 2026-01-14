@@ -61,7 +61,7 @@ export function NavigationButton({
               </div>
             </div>
           </div>
-          <div className="absolute inset-0 rounded-[12px]">
+          <div className="absolute top-0 right-0 bottom-0 rounded-[12px]">
             <div 
               aria-hidden="true" 
               className="absolute border border-[#3d3d3d] border-solid inset-0 pointer-events-none rounded-[12px]" 

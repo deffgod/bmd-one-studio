@@ -1,0 +1,339 @@
+// Improved Prisma Schema for BMD ONE STUDIO
+// Based on analysis of guidelines/ folder data structures
+// This is a PROPOSAL - review before applying migrations
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================================
+// EXISTING MODELS (Enhanced)
+// ============================================================================
+
+// Portfolio Model - Enhanced with case study fields
+model Portfolio {
+  id              String   @id @default(uuid())
+  title           String
+  slug            String   @unique
+  image           String
+  description     String
+  fullDescription String   @db.Text
+  category        String
+  tags            String[]
+  date            DateTime @default(now())
+  client          String?
+  services        String[]
+  gallery         String[]
+  link            String?
+  
+  // NEW: Case study specific fields from cases-database.js
+  rating          Float?   @default(0.0)
+  bio             String?  @db.Text
+  pdfShowcases    String?  // URL to PDF showcase
+  overlayText     String?  @db.Text // HTML overlay (consider extracting)
+  itemBadge       String?  @db.Text // HTML badges (consider extracting)
+  countViews      Int      @default(0)
+  company         String? // Company name (separate from client)
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relationships
+  relatedCases    PortfolioRelation[] @relation("RelatedPortfolios")
+  relatedTo       PortfolioRelation[] @relation("RelatedPortfolios")
+
+  @@index([slug])
+  @@index([category])
+  @@index([rating])
+  @@index([countViews])
+  @@map("portfolios")
+}
+
+// Many-to-many relationship for related cases
+model PortfolioRelation {
+  id            String   @id @default(uuid())
+  portfolioId   String
+  relatedId     String
+  createdAt     DateTime @default(now())
+
+  portfolio     Portfolio @relation("RelatedPortfolios", fields: [portfolioId], references: [id], onDelete: Cascade)
+  related       Portfolio @relation("RelatedPortfolios", fields: [relatedId], references: [id], onDelete: Cascade)
+
+  @@unique([portfolioId, relatedId])
+  @@index([portfolioId])
+  @@index([relatedId])
+  @@map("portfolio_relations")
+}
+
+// Blog Model (unchanged)
+model Blog {
+  id            String   @id @default(uuid())
+  title         String
+  slug          String   @unique
+  excerpt       String   @db.Text
+  content       String   @db.Text
+  author        String
+  date          DateTime @default(now())
+  tags          String[]
+  readTime      Int      @default(5)
+  featuredImage String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([slug])
+  @@index([author])
+  @@map("blogs")
+}
+
+// Shop Model (unchanged)
+model Shop {
+  id          String   @id @default(uuid())
+  title       String
+  slug        String   @unique
+  description String   @db.Text
+  price       Float
+  currency    String   @default("USD")
+  category    String
+  image       String
+  type        String   // 'product' or 'service'
+  features    String[]
+  link        String?
+  inStock     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([slug])
+  @@index([category])
+  @@index([type])
+  @@map("shops")
+}
+
+// Service Category Model - Enhanced with metadata
+model ServiceCategory {
+  id        String   @id @default(uuid())
+  slug      String   @unique
+  name      String
+  nameRu    String
+  icon      String?
+  
+  // NEW: Enhanced metadata from categories-enhanced.js
+  description     String?  @db.Text
+  coverImg        String?  // URL to cover image
+  randomImages    String?  // URL to random images
+  image           String?  // Main category image
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  subcategories ServiceSubcategory[]
+  pricing       Pricing?
+  mappings      ServiceCategoryMapping[]
+  translations  ServiceTranslation[]
+
+  @@index([slug])
+  @@map("service_categories")
+}
+
+// Service Subcategory Model (unchanged)
+model ServiceSubcategory {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  name        String
+  categoryId  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  items    ServiceItem[]
+
+  @@index([categoryId])
+  @@index([slug])
+  @@map("service_subcategories")
+}
+
+// Service Item Model (unchanged)
+model ServiceItem {
+  id            String   @id @default(uuid())
+  name          String
+  nameRu        String?
+  subcategoryId String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  subcategory ServiceSubcategory @relation(fields: [subcategoryId], references: [id], onDelete: Cascade)
+  translations ServiceTranslation[]
+
+  @@index([subcategoryId])
+  @@map("service_items")
+}
+
+// Client Type Model - Enhanced with mappings
+model ClientType {
+  id        String   @id @default(uuid())
+  slug      String   @unique
+  name      String
+  nameRu    String
+  icon      String?
+  multiplier Float    @default(1.0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // NEW: Service category mappings
+  mappings ServiceCategoryMapping[]
+
+  @@index([slug])
+  @@map("client_types")
+}
+
+// Brief Type Model (unchanged)
+model BriefType {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  name        String
+  nameRu      String?
+  description String?   @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  questions BriefQuestion[]
+
+  @@index([slug])
+  @@map("brief_types")
+}
+
+// Brief Question Model - Enhanced with conditional logic
+model BriefQuestion {
+  id          String   @id @default(uuid())
+  key         String
+  message     String   @db.Text
+  type        String   // 'text', 'single', 'multi'
+  placeholder String?
+  briefTypeId String
+  order       Int      @default(0)
+  
+  // NEW: Conditional logic support from brief-questions.js
+  condition   Json?    // { key: string, value: string } for conditional questions
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  briefType BriefType @relation(fields: [briefTypeId], references: [id], onDelete: Cascade)
+  options   BriefQuestionOption[]
+
+  @@index([briefTypeId])
+  @@index([key])
+  @@map("brief_questions")
+}
+
+// Brief Question Option Model (unchanged)
+model BriefQuestionOption {
+  id          String   @id @default(uuid())
+  value       String
+  text        String
+  questionId  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  question BriefQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+  @@map("brief_question_options")
+}
+
+// Pricing Model (unchanged)
+model Pricing {
+  id            String   @id @default(uuid())
+  categoryId    String   @unique
+  basePrice     Float
+  itemMultiplier Float   @default(0.3)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  category ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@index([categoryId])
+  @@map("pricings")
+}
+
+// ============================================================================
+// NEW MODELS
+// ============================================================================
+
+// Gallery Item Model - NEW from gallery-database.js
+model GalleryItem {
+  id            String   @id @default(uuid())
+  name          String
+  rating        Float    @default(0.0)
+  category      String   // "Motion", "Graphic Design", "3D", etc.
+  itemType      String   // "Teaser / Trailer", "Promo Video", "Logotype", etc.
+  company       String?  // Company name
+  videoUrl      String?  // YouTube or video URL
+  overlay       String?  @db.Text // HTML overlay (consider extracting)
+  filesLink     String?  // Comma-separated file URLs
+  pdfEmbed      String?  @db.Text // PDF embed HTML
+  itemPic       String?  // Item picture identifier
+  youtubePic    String?  // YouTube thumbnail
+  mainImg       String?  // Main image URL
+  pills         String?  @db.Text // HTML badges (consider extracting)
+  image         String?  // Image URL
+  joinedGallery String?  // Comma-separated gallery image URLs
+  joinedFiles   String?  // Comma-separated file URLs
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([category])
+  @@index([itemType])
+  @@index([company])
+  @@index([rating])
+  @@map("gallery_items")
+}
+
+// Service Translation Model - NEW for translation system
+model ServiceTranslation {
+  id            String   @id @default(uuid())
+  key           String   // Translation key
+  valueEn       String   // English value
+  valueRu       String   // Russian value
+  categoryId    String?  // Optional: link to category
+  itemId        String?  // Optional: link to service item
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  category ServiceCategory? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  item     ServiceItem?     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([key])
+  @@index([categoryId])
+  @@index([itemId])
+  @@map("service_translations")
+}
+
+// Service Category Mapping - NEW from Request Options.csv
+// Maps services to categories in a matrix relationship
+model ServiceCategoryMapping {
+  id            String   @id @default(uuid())
+  categoryId   String
+  serviceName  String   // Service name from CSV
+  clientTypeId String?  // Optional: specific to client type
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  category  ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  clientType ClientType?   @relation(fields: [clientTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, serviceName, clientTypeId])
+  @@index([categoryId])
+  @@index([serviceName])
+  @@index([clientTypeId])
+  @@map("service_category_mappings")
+}
+
+// Note: ClientType model updated above with mappings relation

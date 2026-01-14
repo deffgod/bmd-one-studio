@@ -29,6 +29,8 @@ export interface BlogPost {
   tags: string[];
   readTime: number;
   featuredImage?: string;
+  viewCount?: number;
+  likeCount?: number;
 }
 
 // Shop types
@@ -50,7 +52,7 @@ export interface ShopItem {
 // Import images
 import imgApple from "@/assets/01bccdba6b364aaed5f22f442c4b0001b5cdf84f.png";
 import imgHumanrace from "@/assets/9cc92a06fb7d3eba59790c8b57e09a8a250e4136.png";
-import imgTesla from "@/assets/b820338c98c5e2b9ee37dce90c61a86f1209a5b5.png";
+import imgMers from "https://lh3.googleusercontent.com/d/1WuNElTIJA--nNGSJsoDg6XsWY4N03Eyu=w656?authuser=0";
 import imgNBA from "@/assets/796eda22829513053fbb08dee0214bc84e1688bd.png";
 
 // Portfolio Database
@@ -65,35 +67,35 @@ export const portfolioDatabase: PortfolioItem[] = [
     category: 'Brand Identity',
     tags: ['Branding', 'Digital Design', 'UI/UX'],
     date: '2024-01-15',
-    client: 'Apple Inc.',
+    client: 'Despace.',
     services: ['Brand Identity', 'UI/UX Design', 'Digital Strategy'],
     link: 'https://apple.com'
   },
   {
     id: '2',
-    title: 'Humanrace™',
-    slug: 'humanrace',
+    title: 'Noloyolo',
+    slug: 'noloyolo',
     image: imgHumanrace,
     description: 'Creative direction and brand development for Humanrace',
     fullDescription: 'Leading the creative direction for Humanrace, a lifestyle brand focused on wellness and sustainability. The project encompassed brand strategy, visual identity, and digital presence, creating a distinctive brand voice in the competitive wellness market.',
     category: 'Brand Identity',
     tags: ['Branding', 'Creative Direction', 'Wellness'],
     date: '2024-03-20',
-    client: 'Humanrace',
+    client: 'Noloyolo',
     services: ['Brand Strategy', 'Creative Direction', 'Visual Identity'],
     link: 'https://humanrace.com'
   },
   {
     id: '3',
-    title: 'Tesla',
-    slug: 'tesla',
-    image: imgTesla,
+    title: 'Mercedes',
+    slug: 'Mercedes',
+    image: imgMers,
     description: 'Digital experience design for Tesla',
     fullDescription: 'Designing the digital experience for Tesla, focusing on innovation and user engagement. This project involved creating intuitive interfaces for electric vehicle management, charging networks, and customer engagement platforms.',
     category: 'Digital Design',
     tags: ['UI/UX', 'Electric Vehicles', 'Innovation'],
     date: '2024-05-10',
-    client: 'Tesla Inc.',
+    client: 'Mercedes Group.',
     services: ['UI/UX Design', 'Digital Strategy', 'User Experience'],
     link: 'https://tesla.com'
   },
