@@ -1,0 +1,207 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Portfolio Model
+model Portfolio {
+  id              String   @id @default(uuid())
+  title           String
+  slug            String   @unique
+  image           String
+  description     String
+  fullDescription String   @db.Text
+  category        String
+  tags            String[]
+  date            DateTime @default(now())
+  client          String?
+  services        String[]
+  gallery         String[]
+  link            String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([slug])
+  @@index([category])
+  @@map("portfolios")
+}
+
+// Blog Model
+model Blog {
+  id            String   @id @default(uuid())
+  title         String
+  slug          String   @unique
+  excerpt       String   @db.Text
+  content       String   @db.Text
+  author        String
+  date          DateTime @default(now())
+  tags          String[]
+  readTime      Int      @default(5)
+  featuredImage String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([slug])
+  @@index([author])
+  @@map("blogs")
+}
+
+// Shop Model
+model Shop {
+  id          String   @id @default(uuid())
+  title       String
+  slug        String   @unique
+  description String   @db.Text
+  price       Float
+  currency    String   @default("USD")
+  category    String
+  image       String
+  type        String   // 'product' or 'service'
+  features    String[]
+  link        String?
+  inStock     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([slug])
+  @@index([category])
+  @@index([type])
+  @@map("shops")
+}
+
+// Service Category Model
+model ServiceCategory {
+  id        String   @id @default(uuid())
+  slug      String   @unique
+  name      String
+  nameRu    String
+  icon      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  subcategories ServiceSubcategory[]
+  pricing       Pricing?
+
+  @@index([slug])
+  @@map("service_categories")
+}
+
+// Service Subcategory Model
+model ServiceSubcategory {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  name        String
+  categoryId  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  items    ServiceItem[]
+
+  @@index([categoryId])
+  @@index([slug])
+  @@map("service_subcategories")
+}
+
+// Service Item Model
+model ServiceItem {
+  id            String   @id @default(uuid())
+  name          String
+  nameRu        String?
+  subcategoryId String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  subcategory ServiceSubcategory @relation(fields: [subcategoryId], references: [id], onDelete: Cascade)
+
+  @@index([subcategoryId])
+  @@map("service_items")
+}
+
+// Client Type Model
+model ClientType {
+  id        String   @id @default(uuid())
+  slug      String   @unique
+  name      String
+  nameRu    String
+  icon      String?
+  multiplier Float    @default(1.0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([slug])
+  @@map("client_types")
+}
+
+// Brief Type Model
+model BriefType {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  name        String
+  nameRu      String?
+  description String?   @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  questions BriefQuestion[]
+
+  @@index([slug])
+  @@map("brief_types")
+}
+
+// Brief Question Model
+model BriefQuestion {
+  id          String   @id @default(uuid())
+  key         String
+  message     String   @db.Text
+  type        String   // 'text', 'single', 'multi'
+  placeholder String?
+  briefTypeId String
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  briefType BriefType @relation(fields: [briefTypeId], references: [id], onDelete: Cascade)
+  options   BriefQuestionOption[]
+
+  @@index([briefTypeId])
+  @@index([key])
+  @@map("brief_questions")
+}
+
+// Brief Question Option Model
+model BriefQuestionOption {
+  id          String   @id @default(uuid())
+  value       String
+  text        String
+  questionId  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  question BriefQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+  @@map("brief_question_options")
+}
+
+// Pricing Model
+model Pricing {
+  id            String   @id @default(uuid())
+  categoryId    String   @unique
+  basePrice     Float
+  itemMultiplier Float   @default(0.3)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  category ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@index([categoryId])
+  @@map("pricings")
+}

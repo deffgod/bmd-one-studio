@@ -1,0 +1,3491 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BMD Studio - Onboarding</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="services-database.js"></script>
+    <script src="brief-questions.js"></script>
+    <script src="cases-database.js"></script>
+    <script src="gallery-database.js"></script>
+    <script src="categories-enhanced.js"></script>
+    <script src="studio-services.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#FFB800', // Yellow
+                        background: '#000000', // Black
+                        surface: '#1A1A1A', // Dark gray
+                        surfaceLight: '#2A2A2A', // Lighter dark gray
+                        textPrimary: '#FFFFFF', // White
+                        textSecondary: '#A0A0A0', // Light gray
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'slide-in': 'slideIn 0.5s ease-out forwards',
+                        'fade-in': 'fadeIn 0.3s ease-out forwards',
+                        'typing': 'typing 1.5s steps(30, end)',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        },
+                        slideIn: {
+                            '0%': { transform: 'translateX(100%)', opacity: 0 },
+                            '100%': { transform: 'translateX(0)', opacity: 1 },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: 0 },
+                            '100%': { opacity: 1 },
+                        },
+                        typing: {
+                            '0%': { width: '0' },
+                            '100%': { width: '100%' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        .slide-in {
+            animation: slideIn 0.3s ease-in-out;
+        }
+        .chat-message {
+            animation: slideIn 0.3s ease-in-out;
+        }
+        .option-btn {
+            transition: all 0.2s ease;
+        }
+        .option-btn:hover {
+            transform: translateY(-2px);
+        }
+        .option-btn.selected {
+            background-color: #30D158;
+            border-color: #30D158;
+            color: #ffffff;
+        }
+        .option-btn.multi-selected {
+            background-color: #30D158;
+            border-color: #30D158;
+            color: #ffffff;
+        }
+        #chat-container {
+            min-height: calc(100vh - 300px);
+            padding-bottom: 20px;
+        }
+        
+        #options-container {
+            max-height: 200px;
+            overflow-y: auto;
+            padding-bottom: 8px;
+        }
+        
+        #options-container::-webkit-scrollbar {
+            width: 4px;
+        }
+        
+        #options-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        #options-container::-webkit-scrollbar-thumb {
+            background: #2a2a2a;
+            border-radius: 2px;
+        }
+        
+        #options-container::-webkit-scrollbar-thumb:hover {
+            background: #3a3a3a;
+        }
+        
+        .chat-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-container::-webkit-scrollbar-track {
+            background: #0a0a0a;
+        }
+        .chat-container::-webkit-scrollbar-thumb {
+            background: #1a1a1a;
+            border-radius: 3px;
+        }
+        .chat-container::-webkit-scrollbar-thumb:hover {
+            background: #2a2a2a;
+        }
+        
+        /* Chat bubble styles */
+        .chat-bubble {
+            position: relative;
+            border-radius: 1.5rem;
+        }
+        
+        .chat-bubble.bot::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: -0.75rem;
+            width: 1.5rem;
+            height: 1.5rem;
+            background: #2A2A2A;
+            border-bottom-right-radius: 1.5rem;
+            border-top-left-radius: 0.5rem;
+            clip-path: polygon(0 0, 100% 100%, 100% 0);
+        }
+        
+        .chat-bubble.user::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            right: -0.75rem;
+            width: 1.5rem;
+            height: 1.5rem;
+            background: #FFB800;
+            border-bottom-left-radius: 1.5rem;
+            border-top-right-radius: 0.5rem;
+            clip-path: polygon(0 100%, 0 0, 100% 0);
+        }
+        
+        /* Typing animation */
+        .typing-indicator {
+            display: inline-flex;
+            align-items: center;
+        }
+        
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            margin: 0 2px;
+            border-radius: 50%;
+            background-color: #FFB800;
+            animation: typing-dot 1.4s infinite both;
+        }
+        
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes typing-dot {
+            0%, 60%, 100% {
+                transform: translateY(0);
+            }
+            30% {
+                transform: translateY(-4px);
+            }
+        }
+        
+        .stars {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            background: transparent;
+            box-shadow: 1744px 122px #fff, 134px 1321px #fff, 92px 859px #fff, 235px 1045px #fff, 366px 912px #fff, 491px 942px #fff, 14px 1831px #fff, 582px 476px #fff, 588px 1230px #fff, 1520px 1343px #fff, 1671px 203px #fff, 550px 341px #fff, 1491px 549px #fff, 558px 161px #fff, 896px 1823px #fff, 999px 1463px #fff, 1557px 636px #fff, 1754px 1307px #fff, 178px 1489px #fff, 1482px 571px #fff, 1123px 1831px #fff, 1377px 1331px #fff, 2000px 1665px #fff, 145px 1530px #fff, 1338px 1732px #fff, 1372px 735px #fff, 1658px 1139px #fff, 578px 1914px #fff, 1096px 1951px #fff, 643px 1562px #fff, 1633px 1257px #fff, 1133px 1952px #fff, 1538px 1155px #fff, 1108px 1042px #fff, 1281px 1822px #fff, 966px 1746px #fff, 934px 938px #fff, 1438px 1186px #fff, 355px 1542px #fff, 1845px 178px #fff, 837px 1753px #fff, 373px 1877px #fff, 1544px 1705px #fff, 106px 1308px #fff, 1334px 1277px #fff, 1611px 1599px #fff, 1212px 537px #fff, 214px 582px #fff, 1857px 1074px #fff, 1707px 1812px #fff;
+            animation: animStar 50s linear infinite;
+        }
+        
+        @keyframes animStar {
+            from { transform: translateY(0px); }
+            to { transform: translateY(-2000px); }
+        }
+        
+        .bg-blur {
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        
+        :root {
+            --accent-yellow: #FFB800;
+            --accent-yellow-hover: #FFA000;
+            --accent-green: #30D158;
+            --accent-green-hover: #28C04A;
+            --dark-black: #000000;
+            --dark-gray: #0a0a0a;
+            --dark-gray-2: #1a1a1a;
+            --dark-gray-3: #2a2a2a;
+        }
+    </style>
+</head>
+<body class="text-white min-h-screen flex flex-col" style="background-color: #000000;">
+    <div class="stars"></div>
+    
+    <!-- Progress bar -->
+    <div class="fixed top-0 left-0 right-0 z-50 h-1" style="background-color: #1a1a1a;">
+        <div 
+            id="progress-bar"
+            class="h-full transition-all duration-300 ease-out"
+            style="background-color: #FFB800; width: 0%"
+        ></div>
+    </div>
+    
+    <!-- Header -->
+    <header class="fixed top-0 left-0 right-0 z-40 py-4 px-6 mt-1 bg-blur" style="background-color: rgba(26, 26, 26, 0.8);">
+        <div class="flex justify-between items-center max-w-7xl mx-auto">
+            <div class="flex items-center gap-2">
+                <div class="w-10 h-10 rounded-full flex items-center justify-center" style="background-color: #FFB800;">
+                    <span class="text-2xl">🎨</span>
+                </div>
+                <span class="font-bold text-xl" style="color: #FFB800;">BMD Studio</span>
+            </div>
+            
+            <div class="hidden md:flex items-center gap-3">
+                <button onclick="if(mode !== 'brief') { mode = 'brief'; selectedBriefType = null; briefStep = 0; const container = document.getElementById('chat-container'); container.innerHTML = ''; showBriefTypeSelection(); }" class="text-sm px-3 py-1 rounded-lg transition-all" style="background-color: #1a1a1a; color: #FFB800; border: 1px solid #2a2a2a;" onmouseover="this.style.backgroundColor='#2a2a2a'" onmouseout="this.style.backgroundColor='#1a1a1a'">
+                    📋 Брифы
+                </button>
+            </div>
+            
+            <div class="text-sm" style="color: #A0A0A0;">
+                <span id="progress-text">Шаг <span id="current-step">0</span> из <span id="total-steps">10</span></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Chat Container -->
+    <main class="flex-1 container mx-auto max-w-4xl px-4 py-6 pt-24" style="padding-bottom: 250px;">
+        <div id="chat-container" class="space-y-6 mb-6">
+            <!-- Messages will be dynamically inserted here -->
+        </div>
+    </main>
+
+    <!-- Input Area -->
+    <footer class="fixed bottom-0 left-0 right-0 bg-blur border-t" style="background-color: rgba(0, 0, 0, 0.95); border-color: #1a1a1a;">
+        <div class="max-w-4xl mx-auto p-4">
+            <!-- Options Buttons (shown when available) -->
+            <div id="options-container" class="mb-3 flex flex-wrap justify-center gap-2">
+                <!-- Options will be dynamically inserted here -->
+            </div>
+            
+            <!-- Text Input -->
+            <div class="flex gap-2">
+                <input 
+                    type="text" 
+                    id="user-input" 
+                    placeholder="Введите ваш ответ..." 
+                    class="flex-1 rounded-full py-3 px-4 text-white focus:outline-none focus:ring-2 focus:ring-primary"
+                    style="background-color: #2a2a2a;"
+                    onkeypress="handleKeyPress(event)"
+                >
+                <button 
+                    onclick="sendMessage()" 
+                    id="send-btn"
+                    class="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                    style="background-color: #FFB800;"
+                    onmouseover="this.style.backgroundColor='#FFA000'"
+                    onmouseout="this.style.backgroundColor='#FFB800'"
+                >
+                    <svg class="w-5 h-5 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Telegram Bot Configuration
+        const TELEGRAM_BOT_TOKEN = '506307609:AAE5lPkDp36pYQlXQUfyYr3-cUlAh9nScZc';
+        let TELEGRAM_CHAT_ID = localStorage.getItem('telegram_chat_id') || '';
+        
+        // Auto-detect chat_id if not set
+        if (!TELEGRAM_CHAT_ID) {
+            detectChatId();
+        }
+        
+        async function detectChatId() {
+            try {
+                const response = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getUpdates?offset=-1&limit=1`);
+                const data = await response.json();
+                if (data.ok && data.result && data.result.length > 0) {
+                    // Get the last message's chat_id
+                    const lastUpdate = data.result[data.result.length - 1];
+                    if (lastUpdate.message) {
+                        TELEGRAM_CHAT_ID = lastUpdate.message.chat.id.toString();
+                        localStorage.setItem('telegram_chat_id', TELEGRAM_CHAT_ID);
+                        console.log('Chat ID автоматически определен:', TELEGRAM_CHAT_ID);
+                        return true;
+                    }
+                }
+            } catch (error) {
+                console.warn('Не удалось автоматически определить Chat ID:', error);
+            }
+            return false;
+        }
+        
+        // Function to manually set chat_id
+        function setChatIdManually() {
+            const chatId = prompt('Введите ваш Chat ID (можно получить у бота @userinfobot или указать ID канала/группы):');
+            if (chatId) {
+                TELEGRAM_CHAT_ID = chatId;
+                localStorage.setItem('telegram_chat_id', TELEGRAM_CHAT_ID);
+                alert('Chat ID сохранен!');
+            }
+        }
+
+        let currentStep = 0;
+        let totalSteps = 12; // Updated to include logo brief steps
+        const answers = {};
+        const multiSelectGroups = {};
+        const selectedCategories = [];
+        const selectedItems = {}; // { categoryId: [itemIds] }
+        let currentCategoryIndex = 0;
+        
+        // Brief mode state
+        let mode = 'onboarding'; // 'onboarding' or 'brief'
+        let selectedBriefType = null;
+        let briefStep = 0;
+
+        // Questions configuration
+        const questions = [
+            {
+                type: 'welcome',
+                message: '✋ Привет!\n\nЯ Дима Брендмейкер, руководитель BMD Studio\n\nЦифровой дизайн-гик с талантом к трансформации онлайн-пространств. Я в игре уже 16 лет, фокусируясь на создании практичных и привлекательных онлайн-опытов.\n\nСпециализируясь на дизайн-решениях для IT-стартапов и устоявшихся компаний, мы посвящены тому, чтобы помочь вам открыть вашу уникальную визуальную идентичность. Изучите наш спектр услуг и позвольте нам провести вас через путь превращения вашего видения в визуальный шедевр.',
+                options: ['О компании', 'Кейсы', 'Брифы', 'Связь']
+            },
+            {
+                type: 'text',
+                key: 'user-name',
+                label: 'Имя',
+                message: 'Отлично! Давайте начнем. Как вас зовут?',
+                placeholder: 'Введите ваше имя'
+            },
+            {
+                type: 'text',
+                key: 'user-position',
+                label: 'Должность',
+                message: 'Приятно познакомиться! Какую должность вы занимаете?',
+                placeholder: 'Например: Product Manager, CEO, Designer'
+            },
+            {
+                type: 'text',
+                key: 'user-email',
+                label: 'Email',
+                message: 'Укажите вашу контактную почту, чтобы мы могли связаться с вами.',
+                placeholder: 'your.email@example.com',
+                validation: 'email'
+            },
+            {
+                type: 'text',
+                key: 'user-telegram',
+                label: 'Telegram',
+                message: 'Укажите ваш Telegram (username или номер телефона), чтобы мы могли связаться с вами быстрее.',
+                placeholder: '@username или +7XXXXXXXXXX'
+            },
+            {
+                type: 'text',
+                key: 'user-website',
+                label: 'Сайт (опционально)',
+                message: 'Если у вас есть сайт, укажите ссылку на него (необязательно).',
+                placeholder: 'https://example.com',
+                optional: true,
+                validation: 'url'
+            },
+            {
+                type: 'single',
+                key: 'brand-exists',
+                label: 'Название бренда существует',
+                message: 'Есть ли у вас существующее название бренда?',
+                options: [
+                    { value: 'yes', text: 'Да, есть' },
+                    { value: 'no', text: 'Нет, нужно создать' }
+                ]
+            },
+            {
+                type: 'text',
+                key: 'brand-name',
+                label: 'Название бренда',
+                message: 'Какое название бренда?',
+                placeholder: 'Введите название бренда',
+                condition: { key: 'brand-exists', value: 'yes' }
+            },
+            {
+                type: 'single',
+                key: 'client-type',
+                label: 'Тип клиента',
+                message: 'Вы работаете как физическое лицо или компания?',
+                options: [
+                    { value: 'individual', text: '👤 Физическое лицо' },
+                    { value: 'company', text: '🏢 Компания' }
+                ]
+            },
+            {
+                type: 'single',
+                key: 'need-logo-brief',
+                label: 'Нужен ли бриф для логотипа',
+                message: 'Нужен ли вам бриф для разработки логотипа?',
+                options: [
+                    { value: 'yes', text: '✅ Да, нужен' },
+                    { value: 'no', text: '❌ Нет, не нужен' }
+                ]
+            },
+            {
+                type: 'logo-brief',
+                key: 'logo-brief',
+                label: 'Бриф для разработки логотипа',
+                message: 'Отлично! Давайте заполним бриф для разработки логотипа. Это поможет нам лучше понять ваши требования.',
+                condition: { key: 'need-logo-brief', value: 'yes' }
+            },
+            {
+                type: 'categories',
+                key: 'service-categories',
+                label: 'Категории услуг',
+                message: 'Выберите категории услуг, которые вас интересуют:'
+            },
+            {
+                type: 'category-items',
+                key: 'category-items',
+                label: 'Конкретные услуги',
+                message: 'Выберите конкретные услуги в выбранных категориях:',
+                dynamic: true
+            },
+            {
+                type: 'single',
+                key: 'timeline',
+                label: 'Желаемые сроки',
+                message: 'Какие сроки реализации проекта?',
+                options: [
+                    { value: '1-2', text: '1-2 месяца' },
+                    { value: '3-4', text: '3-4 месяца' },
+                    { value: '5-6', text: '5-6 месяцев' },
+                    { value: '6+', text: '6+ месяцев' }
+                ]
+            },
+            {
+                type: 'single',
+                key: 'budget',
+                label: 'Бюджетный диапазон',
+                message: 'Какой бюджетный диапазон проекта?',
+                options: [
+                    { value: '500k', text: 'До 500к' },
+                    { value: '500k-1m', text: '500к-1млн' },
+                    { value: '1m-2m', text: '1млн-2млн' },
+                    { value: '2m+', text: '2млн+' }
+                ]
+            },
+            {
+                type: 'review',
+                message: 'Отлично! Давайте проверим все ответы перед отправкой. Вы можете вернуться и изменить любой ответ.',
+                action: 'review'
+            },
+            {
+                type: 'completion',
+                message: '🎉 Спасибо за прохождение опроса! Ваши ответы отправлены в Telegram.'
+            }
+        ];
+        
+        // Brief types configuration
+        const briefTypes = [
+            { id: 'logobook', name: '📖 Логобук', icon: '📖' },
+            { id: 'brandbook', name: '📚 Брендбук', icon: '📚' },
+            { id: 'corporate-site', name: '🏢 Корпоративный сайт', icon: '🏢' },
+            { id: 'landing', name: '🎯 Лендинг', icon: '🎯' },
+            { id: 'online-store', name: '🛒 Интернет магазин', icon: '🛒' },
+            { id: 'mobile-app', name: '📱 Мобильное приложение', icon: '📱' },
+            { id: 'promo-video', name: '🎥 Промо видео', icon: '🎥' },
+            { id: 'motion-design', name: '🎬 Motion Дизайн', icon: '🎬' },
+            { id: 'smm-branding', name: '📱 Брендинг SMM', icon: '📱' },
+            { id: 'graphic-banner', name: '🎨 Графический банер', icon: '🎨' },
+            { id: 'whitepaper', name: '📄 Whitepaper', icon: '📄' },
+            { id: 'pitch-deck', name: '📊 Pitch Deck', icon: '📊' },
+            { id: 'corporate-presentation', name: '💼 Корпоративная презентация', icon: '💼' },
+            { id: 'training-guide', name: '📖 Обучающий гайдлайн', icon: '📖' },
+            { id: 'telegram-bot', name: '🤖 Телеграм-бот', icon: '🤖' },
+            { id: 'telegram-stickers', name: '😊 Телеграм стикеры', icon: '😊' },
+            { id: 'package-design', name: '📦 Дизайн упаковки', icon: '📦' },
+            { id: 'plastic-surgeon-site', name: '👨‍⚕️ Имиджевый сайт для пластического хирурга', icon: '👨‍⚕️' },
+            { id: 'brand-character', name: '🎭 Фирменный персонаж', icon: '🎭' },
+            { id: 'brand-audit', name: '🔍 Аудит фирменного стиля', icon: '🔍' },
+            { id: 'website-audit', name: '🌐 Аудит веб-сайта', icon: '🌐' },
+            { id: '3d-model', name: '🎨 3D модель', icon: '🎨' },
+            { id: 'nft', name: '🖼️ NFT', icon: '🖼️' }
+        ];
+        
+        // Brief questions configuration - loaded from brief-questions.js
+        // briefQuestions is defined in brief-questions.js
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadProgress();
+            if (mode === 'brief') {
+                if (selectedBriefType) {
+                    restoreChat();
+                    showBriefQuestions();
+                } else {
+                    showBriefTypeSelection();
+                }
+            } else {
+                if (currentStep === 0) {
+                    showLoadingScreen();
+                } else {
+                    restoreChat();
+                }
+            }
+            updateProgress();
+        });
+
+        function showLoadingScreen() {
+            const container = document.getElementById('chat-container');
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'flex flex-col items-center justify-center py-12 fade-in';
+            loadingDiv.innerHTML = `
+                <img src="https://res.cloudinary.com/glide/image/fetch/f_auto,w_675,c_limit/https%3A%2F%2Fstorage.googleapis.com%2Fglide-prod.appspot.com%2Fuploads-v2%2FatMhuU7NCLlqLlC884Uy%2Fpub%2FCm4ElMDJp3CaAAnhwHE4.gif" 
+                     alt="Loading" 
+                     class="max-w-md w-full mb-6 rounded-2xl"
+                     style="max-height: 400px; object-fit: contain;">
+            `;
+            container.appendChild(loadingDiv);
+            scrollToBottom();
+            
+            // Show welcome message after 2 seconds
+            setTimeout(() => {
+                loadingDiv.remove();
+                showQuestion(0);
+            }, 2000);
+        }
+
+        function showQuestion(stepIndex) {
+            const question = questions[stepIndex];
+            if (!question) return;
+
+            currentStep = stepIndex;
+            updateProgress();
+
+            // Show bot message
+            addBotMessage(question.message);
+
+            // Handle different question types
+            if (question.type === 'welcome') {
+                showOptions(question.options);
+            } else if (question.type === 'text') {
+                // Check condition
+                if (question.condition) {
+                    const conditionValue = answers[question.condition.key];
+                    if (conditionValue !== question.condition.value) {
+                        // Skip this question
+                        setTimeout(() => nextQuestion(), 500);
+                        return;
+                    }
+                }
+                showTextInput(question);
+            } else if (question.type === 'single') {
+                showSingleOptions(question);
+            } else if (question.type === 'multi') {
+                showMultiOptions(question);
+            } else if (question.type === 'logo-brief') {
+                // Check condition
+                if (question.condition) {
+                    const conditionValue = answers[question.condition.key];
+                    if (conditionValue !== question.condition.value) {
+                        // Skip this question
+                        setTimeout(() => nextQuestion(), 500);
+                        return;
+                    }
+                }
+                showLogoBrief();
+            } else if (question.type === 'categories') {
+                showCategoriesSelection();
+            } else if (question.type === 'category-items') {
+                showCategoryItemsSelection();
+            } else if (question.type === 'review') {
+                setTimeout(() => showReview(), 1000);
+            } else if (question.type === 'completion') {
+                setTimeout(() => {
+                    sendToTelegram();
+                    showCompletion();
+                }, 1000);
+            }
+        }
+
+        function addBotMessage(text) {
+            const container = document.getElementById('chat-container');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'chat-message self-start max-w-[85%] md:max-w-[70%]';
+            messageDiv.innerHTML = `
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center" style="background-color: rgba(255, 184, 0, 0.2);">
+                        <span class="text-xl">🎨</span>
+                    </div>
+                    <div class="chat-bubble bot p-4" style="background-color: #2a2a2a;">
+                        <p class="text-white whitespace-pre-line break-words">${text}</p>
+                    </div>
+                </div>
+            `;
+            container.appendChild(messageDiv);
+            scrollToBottom();
+        }
+
+        function addUserMessage(text) {
+            const container = document.getElementById('chat-container');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'chat-message self-end max-w-[85%] md:max-w-[70%]';
+            messageDiv.innerHTML = `
+                <div class="flex items-start gap-3 justify-end">
+                    <div class="chat-bubble user p-4 text-black" style="background-color: #FFB800;">
+                        <p class="whitespace-pre-line break-words">${text}</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center" style="background-color: #FFB800;">
+                        <span class="text-black text-sm">👤</span>
+                    </div>
+                </div>
+            `;
+            container.appendChild(messageDiv);
+            scrollToBottom();
+        }
+
+        function showOptions(options) {
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            options.forEach(option => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn rounded-full py-3 px-6 text-base font-semibold transition-all';
+                btn.style.cssText = 'background-color: #FFB800; color: #000000; border: none;';
+                btn.onmouseover = function() { this.style.backgroundColor = '#FFA000'; };
+                btn.onmouseout = function() { this.style.backgroundColor = '#FFB800'; };
+                btn.textContent = option;
+                btn.onclick = () => {
+                    addUserMessage(option);
+                    container.innerHTML = '';
+                    
+                    if (option === 'О компании') {
+                        addBotMessage('🏢 <strong>BMD Studio</strong><br><br>Мы — команда цифровых дизайнеров с 16-летним опытом работы. Специализируемся на создании практичных и привлекательных онлайн-опытов для IT-стартапов и устоявшихся компаний.<br><br>Наша миссия — помочь вам открыть вашу уникальную визуальную идентичность и превратить ваше видение в визуальный шедевр.');
+                        setTimeout(() => {
+                            const continueBtn = document.createElement('button');
+                            continueBtn.className = 'option-btn rounded-full py-3 px-6 text-base font-semibold transition-all';
+                            continueBtn.style.cssText = 'background-color: #FFB800; color: #000000;';
+                            continueBtn.onmouseover = function() { this.style.backgroundColor = '#FFA000'; };
+                            continueBtn.onmouseout = function() { this.style.backgroundColor = '#FFB800'; };
+                            continueBtn.textContent = 'Начать опрос';
+                            continueBtn.onclick = () => {
+                                addUserMessage('Начать опрос');
+                                container.innerHTML = '';
+                                setTimeout(() => nextQuestion(), 500);
+                            };
+                            container.appendChild(continueBtn);
+                        }, 1000);
+                    } else if (option === 'Кейсы') {
+                        showCases();
+                    } else if (option === 'Брифы') {
+                        mode = 'brief';
+                        selectedBriefType = null;
+                        briefStep = 0;
+                        showBriefTypeSelection();
+                    } else if (option === 'Связь') {
+                        addBotMessage('📞 <strong>Свяжитесь с нами</strong><br><br>Мы всегда готовы обсудить ваш проект и ответить на ваши вопросы.<br><br>Вы можете:<br>• Заполнить опросник для получения персонального предложения<br>• Написать нам напрямую<br>• Заказать консультацию');
+                        setTimeout(() => {
+                            const continueBtn = document.createElement('button');
+                            continueBtn.className = 'option-btn rounded-full py-3 px-6 text-base font-semibold transition-all';
+                            continueBtn.style.cssText = 'background-color: #FFB800; color: #000000;';
+                            continueBtn.onmouseover = function() { this.style.backgroundColor = '#FFA000'; };
+                            continueBtn.onmouseout = function() { this.style.backgroundColor = '#FFB800'; };
+                            continueBtn.textContent = 'Начать опрос';
+                            continueBtn.onclick = () => {
+                                addUserMessage('Начать опрос');
+                                container.innerHTML = '';
+                                setTimeout(() => nextQuestion(), 500);
+                            };
+                            container.appendChild(continueBtn);
+                        }, 1000);
+                    }
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function showTextInput(question) {
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            const input = document.getElementById('user-input');
+            input.placeholder = question.placeholder || 'Введите ваш ответ...';
+            
+            // Handle logo brief text input
+            if (question.key && question.key.startsWith('logo-brief-')) {
+                const briefKey = question.key.replace('logo-brief-', '');
+                if (!answers['logo-brief']) {
+                    answers['logo-brief'] = {};
+                }
+                input.value = answers['logo-brief'][briefKey] || '';
+            } else {
+                input.value = answers[question.key] || '';
+            }
+            
+            input.focus();
+            
+            // Store current question for validation
+            input.dataset.questionKey = question.key;
+            input.dataset.validation = question.validation || '';
+            input.dataset.optional = question.optional ? 'true' : 'false';
+            
+            // Add skip button for optional fields
+            if (question.optional) {
+                const skipBtn = document.createElement('button');
+                skipBtn.className = 'w-full mt-2 text-gray-400 font-medium py-2 px-4 rounded-xl transition-all text-sm';
+                skipBtn.style.cssText = 'background-color: #2a2a2a; border: 1px solid #3a3a3a;';
+                skipBtn.onmouseover = function() { this.style.backgroundColor = '#3a3a3a'; };
+                skipBtn.onmouseout = function() { this.style.backgroundColor = '#2a2a2a'; };
+                skipBtn.textContent = 'Пропустить';
+                skipBtn.onclick = () => {
+                    addUserMessage('Пропустить');
+                    answers[question.key] = '';
+                    saveProgress();
+                    input.value = '';
+                    input.dataset.questionKey = '';
+                    input.dataset.validation = '';
+                    input.dataset.optional = 'false';
+                    setTimeout(() => nextQuestion(), 500);
+                };
+                container.appendChild(skipBtn);
+            }
+        }
+
+        function showSingleOptions(question) {
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            question.options.forEach(option => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn rounded-xl py-3 px-4 text-left transition-all';
+                btn.style.cssText = 'background-color: #1a1a1a; border: 2px solid #2a2a2a;';
+                btn.onmouseover = function() { this.style.backgroundColor = '#2a2a2a'; };
+                btn.onmouseout = function() { this.style.backgroundColor = '#1a1a1a'; };
+                btn.textContent = option.text;
+                btn.onclick = () => {
+                    // Remove selection from other buttons
+                    container.querySelectorAll('.option-btn').forEach(b => {
+                        b.classList.remove('selected');
+                        b.style.cssText = 'background-color: #2a2a2a; border: 1px solid #2a2a2a; color: #ffffff;';
+                        b.onmouseover = function() { this.style.backgroundColor = 'rgba(255, 184, 0, 0.2)'; };
+                        b.onmouseout = function() { this.style.backgroundColor = '#2a2a2a'; };
+                    });
+                    btn.classList.add('selected');
+                    btn.style.cssText = 'background-color: #30D158; border: 2px solid #30D158; color: #ffffff;';
+                    btn.onmouseover = function() { this.style.backgroundColor = '#28C04A'; };
+                    btn.onmouseout = function() { this.style.backgroundColor = '#30D158'; };
+                    
+                    addUserMessage(option.text);
+                    
+                    // Handle logo brief steps
+                    if (question.isLogoBrief) {
+                        const briefKey = question.key.replace('logo-brief-', '');
+                        if (!answers['logo-brief']) {
+                            answers['logo-brief'] = {};
+                        }
+                        answers['logo-brief'][briefKey] = option.value;
+                        answers['logo-brief-step']++;
+                        saveProgress();
+                        setTimeout(() => {
+                            container.innerHTML = '';
+                            showLogoBrief();
+                        }, 500);
+                    } else {
+                        answers[question.key] = option.value;
+                        saveProgress();
+                        setTimeout(() => {
+                            container.innerHTML = '';
+                            nextQuestion();
+                        }, 500);
+                    }
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function showMultiOptions(question) {
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            // Handle logo brief multi-select
+            if (question.isLogoBrief) {
+                const briefKey = question.key.replace('logo-brief-', '');
+                if (!answers['logo-brief']) {
+                    answers['logo-brief'] = {};
+                }
+                if (!answers['logo-brief'][briefKey]) {
+                    answers['logo-brief'][briefKey] = [];
+                }
+                
+                question.options.forEach(option => {
+                    const btn = document.createElement('button');
+                    const isSelected = answers['logo-brief'][briefKey].includes(option.value);
+                    btn.className = `option-btn rounded-xl py-3 px-4 text-left transition-all ${isSelected ? 'multi-selected' : ''}`;
+                    if (!isSelected) {
+                        btn.style.cssText = 'background-color: #1a1a1a; border: 2px solid #2a2a2a;';
+                        btn.onmouseover = function() { this.style.backgroundColor = '#2a2a2a'; };
+                        btn.onmouseout = function() { this.style.backgroundColor = '#1a1a1a'; };
+                    }
+                    btn.textContent = option.text;
+                    btn.onclick = () => {
+                        const index = answers['logo-brief'][briefKey].indexOf(option.value);
+                        if (index > -1) {
+                            answers['logo-brief'][briefKey].splice(index, 1);
+                            btn.classList.remove('multi-selected');
+                        } else {
+                            answers['logo-brief'][briefKey].push(option.value);
+                            btn.classList.add('multi-selected');
+                        }
+                        saveProgress();
+                    };
+                    container.appendChild(btn);
+                });
+                
+                const continueBtn = document.createElement('button');
+                continueBtn.className = 'w-full mt-3 text-black font-bold py-3 px-6 rounded-xl transition-all';
+                continueBtn.style.cssText = 'background-color: #FFB800; color: #000000;';
+                continueBtn.onmouseover = function() { this.style.backgroundColor = '#FFA000'; };
+                continueBtn.onmouseout = function() { this.style.backgroundColor = '#FFB800'; };
+                continueBtn.textContent = 'Продолжить';
+                continueBtn.onclick = () => {
+                    const selectedTexts = question.options
+                        .filter(opt => answers['logo-brief'][briefKey].includes(opt.value))
+                        .map(opt => opt.text)
+                        .join(', ');
+                    addUserMessage(selectedTexts || 'Пропустить');
+                    answers['logo-brief-step']++;
+                    container.innerHTML = '';
+                    setTimeout(() => showLogoBrief(), 500);
+                };
+                container.appendChild(continueBtn);
+                return;
+            }
+            
+            // Regular multi-select
+            if (!multiSelectGroups[question.key]) {
+                multiSelectGroups[question.key] = [];
+            }
+            
+            question.options.forEach(option => {
+                const btn = document.createElement('button');
+                const isSelected = multiSelectGroups[question.key].includes(option.value);
+                btn.className = `option-btn rounded-full py-3 px-5 text-left transition-all ${isSelected ? 'multi-selected' : ''}`;
+                if (!isSelected) {
+                    btn.style.cssText = 'background-color: #2a2a2a; border: 1px solid #2a2a2a; color: #ffffff;';
+                    btn.onmouseover = function() { this.style.backgroundColor = 'rgba(255, 184, 0, 0.2)'; };
+                    btn.onmouseout = function() { this.style.backgroundColor = '#2a2a2a'; };
+                } else {
+                    btn.style.cssText = 'background-color: #30D158; border: 2px solid #30D158; color: #ffffff;';
+                }
+                btn.textContent = option.text;
+                btn.onclick = () => {
+                    const index = multiSelectGroups[question.key].indexOf(option.value);
+                    if (index > -1) {
+                        multiSelectGroups[question.key].splice(index, 1);
+                        btn.classList.remove('multi-selected');
+                    } else {
+                        multiSelectGroups[question.key].push(option.value);
+                        btn.classList.add('multi-selected');
+                    }
+                    answers[question.key] = multiSelectGroups[question.key];
+                    saveProgress();
+                };
+                container.appendChild(btn);
+            });
+            
+            // Add continue button
+            const continueBtn = document.createElement('button');
+            continueBtn.className = 'w-full mt-3 text-white font-bold py-3 px-6 rounded-xl transition-all';
+            continueBtn.style.cssText = 'background-color: #FFB800; color: #000000;';
+            continueBtn.onmouseover = function() { this.style.backgroundColor = '#FFA000'; };
+            continueBtn.onmouseout = function() { this.style.backgroundColor = '#FFB800'; };
+            continueBtn.textContent = 'Продолжить';
+            continueBtn.onclick = () => {
+                if (multiSelectGroups[question.key].length === 0) {
+                    alert('Пожалуйста, выберите хотя бы один вариант');
+                    return;
+                }
+                const selectedTexts = question.options
+                    .filter(opt => multiSelectGroups[question.key].includes(opt.value))
+                    .map(opt => opt.text)
+                    .join(', ');
+                addUserMessage(selectedTexts);
+                container.innerHTML = '';
+                setTimeout(() => nextQuestion(), 500);
+            };
+            container.appendChild(continueBtn);
+        }
+
+        function showCategoriesSelection() {
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            if (!multiSelectGroups['service-categories']) {
+                multiSelectGroups['service-categories'] = [];
+            }
+            
+            servicesDatabase.categories.forEach(category => {
+                const btn = document.createElement('button');
+                const isSelected = multiSelectGroups['service-categories'].includes(category.id);
+                btn.className = `option-btn rounded-xl py-4 px-4 text-left transition-all ${isSelected ? 'multi-selected' : ''}`;
+                if (!isSelected) {
+                    btn.style.cssText = 'background-color: #1a1a1a; border: 2px solid #2a2a2a;';
+                    btn.onmouseover = function() { this.style.backgroundColor = '#2a2a2a'; };
+                    btn.onmouseout = function() { this.style.backgroundColor = '#1a1a1a'; };
+                }
+                btn.innerHTML = `<span class="text-xl mr-2">${category.icon}</span><span>${category.nameRu || category.name}</span>`;
+                btn.onclick = () => {
+                    const index = multiSelectGroups['service-categories'].indexOf(category.id);
+                    if (index > -1) {
+                        multiSelectGroups['service-categories'].splice(index, 1);
+                        btn.classList.remove('multi-selected');
+                        // Remove items for this category
+                        delete selectedItems[category.id];
+                    } else {
+                        multiSelectGroups['service-categories'].push(category.id);
+                        btn.classList.add('multi-selected');
+                        selectedItems[category.id] = [];
+                    }
+                    answers['service-categories'] = multiSelectGroups['service-categories'];
+                    saveProgress();
+                };
+                container.appendChild(btn);
+            });
+            
+            // Add continue button
+            const continueBtn = document.createElement('button');
+            continueBtn.className = 'w-full mt-3 text-black font-bold py-3 px-6 rounded-xl transition-all';
+            continueBtn.style.cssText = 'background-color: #FFB800; color: #000000;';
+            continueBtn.onmouseover = function() { this.style.backgroundColor = '#FFA000'; };
+            continueBtn.onmouseout = function() { this.style.backgroundColor = '#FFB800'; };
+            continueBtn.textContent = 'Продолжить';
+            continueBtn.onclick = () => {
+                if (multiSelectGroups['service-categories'].length === 0) {
+                    alert('Пожалуйста, выберите хотя бы одну категорию');
+                    return;
+                }
+                const selectedCategories = multiSelectGroups['service-categories'].map(id => {
+                    const cat = servicesDatabase.categories.find(c => c.id === id);
+                    return cat ? cat.nameRu || cat.name : id;
+                }).join(', ');
+                addUserMessage(selectedCategories);
+                container.innerHTML = '';
+                currentCategoryIndex = 0;
+                setTimeout(() => nextQuestion(), 500);
+            };
+            container.appendChild(continueBtn);
+        }
+
+        function showLogoBrief() {
+            if (!answers['logo-brief']) {
+                answers['logo-brief'] = {};
+            }
+            
+            const briefSteps = [
+                {
+                    key: 'company-name',
+                    message: '🏢 **1. Компания/Бренд**\n\nНазвание компании/бренда:',
+                    placeholder: 'Введите название компании или бренда',
+                    type: 'text'
+                },
+                {
+                    key: 'company-description',
+                    message: '📝 Краткое описание деятельности компании/бренда:',
+                    type: 'single',
+                    options: [
+                        { value: 'tech', text: '💻 IT и технологии' },
+                        { value: 'finance', text: '💰 Финансы и банкинг' },
+                        { value: 'retail', text: '🛒 Розничная торговля' },
+                        { value: 'healthcare', text: '🏥 Здравоохранение' },
+                        { value: 'education', text: '📚 Образование' },
+                        { value: 'real-estate', text: '🏠 Недвижимость' },
+                        { value: 'food', text: '🍔 Рестораны и еда' },
+                        { value: 'fashion', text: '👗 Мода и стиль' },
+                        { value: 'entertainment', text: '🎬 Развлечения' },
+                        { value: 'other', text: '📝 Другое (опишу вручную)' }
+                    ]
+                },
+                {
+                    key: 'target-audience',
+                    message: '🎯 Целевая аудитория и рынок:',
+                    type: 'multi',
+                    options: [
+                        { value: 'b2b', text: '🏢 B2B (бизнес для бизнеса)' },
+                        { value: 'b2c', text: '👤 B2C (бизнес для потребителей)' },
+                        { value: 'young', text: '🎓 Молодежь (18-30 лет)' },
+                        { value: 'middle', text: '💼 Средний возраст (30-50 лет)' },
+                        { value: 'senior', text: '👴 Зрелая аудитория (50+ лет)' },
+                        { value: 'premium', text: '💎 Премиум сегмент' },
+                        { value: 'mass', text: '👥 Массовый рынок' },
+                        { value: 'niche', text: '🎯 Нишевая аудитория' }
+                    ]
+                },
+                {
+                    key: 'project-goals',
+                    message: '🎯 **2. Цели проекта**\n\nЧто вы хотите достичь с помощью нового логотипа?',
+                    placeholder: 'Опишите цели проекта',
+                    type: 'text'
+                },
+                {
+                    key: 'logo-messages',
+                    message: '💬 Какие основные сообщения или ассоциации вы хотели бы передать через логотип?',
+                    placeholder: 'Опишите сообщения и ассоциации',
+                    type: 'text'
+                },
+                {
+                    key: 'logo-style',
+                    message: '🎨 Какой стиль и настроение вы предпочли бы для логотипа?',
+                    options: [
+                        { value: 'modern', text: 'Современный' },
+                        { value: 'classic', text: 'Классический' },
+                        { value: 'minimalist', text: 'Минималистичный' },
+                        { value: 'playful', text: 'Игривый' },
+                        { value: 'professional', text: 'Профессиональный' },
+                        { value: 'luxury', text: 'Премиум/Люкс' },
+                        { value: 'tech', text: 'Технологичный' },
+                        { value: 'creative', text: 'Креативный' }
+                    ],
+                    type: 'multi'
+                },
+                {
+                    key: 'existing-branding',
+                    message: '📋 **3. Информация о брендинге**\n\nЕсть ли у вас уже брендинговые материалы?',
+                    options: [
+                        { value: 'yes', text: '✅ Да, есть' },
+                        { value: 'no', text: '❌ Нет, нет' }
+                    ],
+                    type: 'single'
+                },
+                {
+                    key: 'branding-details',
+                    message: '🎨 Опишите существующие цвета, шрифты, логотипы или графические элементы:',
+                    placeholder: 'Опишите существующие брендинговые материалы',
+                    type: 'text',
+                    condition: { key: 'existing-branding', value: 'yes' }
+                },
+                {
+                    key: 'style-preferences',
+                    message: '💭 Есть ли у вас предпочтения относительно стиля логотипа?',
+                    placeholder: 'Опишите ваши предпочтения по стилю',
+                    type: 'text'
+                },
+                {
+                    key: 'competitors',
+                    message: '🔍 **4. Конкурентный анализ**\n\nУкажите названия ваших конкурентов (если известны):',
+                    placeholder: 'Перечислите конкурентов через запятую',
+                    type: 'text'
+                },
+                {
+                    key: 'competitor-likes',
+                    message: '👍 Что вам нравится в логотипах ваших конкурентов?',
+                    placeholder: 'Опишите, что вам нравится',
+                    type: 'text'
+                },
+                {
+                    key: 'competitor-dislikes',
+                    message: '👎 Что вам не нравится в логотипах ваших конкурентов?',
+                    placeholder: 'Опишите, что вам не нравится',
+                    type: 'text'
+                },
+                {
+                    key: 'unique-element',
+                    message: '⭐ Какой уникальный элемент или атрибут вы хотели бы выделить в своем логотипе?',
+                    placeholder: 'Опишите уникальный элемент',
+                    type: 'text'
+                },
+                {
+                    key: 'color-preferences',
+                    message: '🎨 **5. Предпочтения по цветам**\n\nЕсть ли у вас предпочтения по цветам?',
+                    options: [
+                        { value: 'dark', text: '🌑 Темные тона' },
+                        { value: 'bright', text: '🌈 Яркие цвета' },
+                        { value: 'pastel', text: '🌸 Пастельные тона' },
+                        { value: 'monochrome', text: '⚫ Монохром' },
+                        { value: 'specific', text: '🎨 Конкретные цвета (укажу ниже)' }
+                    ],
+                    type: 'multi'
+                },
+                {
+                    key: 'specific-colors',
+                    message: '🎨 Укажите конкретные цвета, которые вы хотели бы использовать:',
+                    placeholder: 'Например: синий, зеленый, золотой',
+                    type: 'text'
+                },
+                {
+                    key: 'colors-to-avoid',
+                    message: '❌ Есть ли цвета, которых следует избегать?',
+                    placeholder: 'Укажите цвета, которых следует избегать',
+                    type: 'text'
+                },
+                {
+                    key: 'font-preferences',
+                    message: '✍️ **6. Предпочтения по шрифтам**\n\nЕсть ли у вас предпочтения по шрифтам?',
+                    options: [
+                        { value: 'serif', text: 'Serif (с засечками)' },
+                        { value: 'sans-serif', text: 'Sans-serif (без засечек)' },
+                        { value: 'script', text: 'Script (рукописный)' },
+                        { value: 'display', text: 'Display (декоративный)' },
+                        { value: 'monospace', text: 'Monospace (моноширинный)' },
+                        { value: 'no-preference', text: 'Нет предпочтений' }
+                    ],
+                    type: 'multi'
+                },
+                {
+                    key: 'logo-type',
+                    message: '📝 Хотели бы вы использовать только текстовый логотип или добавить графические элементы?',
+                    options: [
+                        { value: 'text-only', text: 'Только текст' },
+                        { value: 'with-graphics', text: 'С графическими элементами' },
+                        { value: 'icon-only', text: 'Только иконка/символ' },
+                        { value: 'combination', text: 'Комбинация текста и графики' }
+                    ],
+                    type: 'single'
+                },
+                {
+                    key: 'additional-notes',
+                    message: '📝 **7. Примечания и дополнительная информация**\n\nЛюбая другая важная информация:',
+                    placeholder: 'Дополнительная информация, которую вы считаете важной',
+                    type: 'text'
+                },
+                {
+                    key: 'special-requirements',
+                    message: '⚠️ **8. Дополнительные требования**\n\nЕсть ли особые требования или ограничения?',
+                    placeholder: 'Опишите особые требования или ограничения',
+                    type: 'text'
+                },
+                {
+                    key: 'timeline',
+                    message: '⏰ **9. Временные рамки и бюджет**\n\nКакие временные рамки у вас есть для разработки логотипа?',
+                    options: [
+                        { value: 'urgent', text: '⚡ Срочно (1-2 недели)' },
+                        { value: 'normal', text: '📅 Обычные сроки (3-4 недели)' },
+                        { value: 'flexible', text: '🔄 Гибкие сроки (1-2 месяца)' },
+                        { value: 'no-rush', text: '⏳ Нет спешки (2+ месяца)' }
+                    ],
+                    type: 'single'
+                },
+                {
+                    key: 'budget',
+                    message: '💰 Укажите ваш бюджет (если применимо):',
+                    options: [
+                        { value: '50k', text: 'До 50,000 ₽' },
+                        { value: '50k-100k', text: '50,000 - 100,000 ₽' },
+                        { value: '100k-200k', text: '100,000 - 200,000 ₽' },
+                        { value: '200k+', text: '200,000+ ₽' },
+                        { value: 'discuss', text: 'Обсудим' }
+                    ],
+                    type: 'single'
+                }
+            ];
+            
+            if (!answers['logo-brief-step']) {
+                answers['logo-brief-step'] = 0;
+            }
+            
+            const currentStep = answers['logo-brief-step'];
+            
+            if (currentStep >= briefSteps.length) {
+                // All steps completed
+                addBotMessage('✅ Отлично! Бриф для логотипа заполнен. Переходим к выбору категорий услуг.');
+                answers['logo-brief-completed'] = true;
+                setTimeout(() => nextQuestion(), 1000);
+                return;
+            }
+            
+            const step = briefSteps[currentStep];
+            
+            // Check condition
+            if (step.condition) {
+                const conditionValue = answers['logo-brief'][step.condition.key];
+                if (conditionValue !== step.condition.value) {
+                    answers['logo-brief-step']++;
+                    showLogoBrief();
+                    return;
+                }
+            }
+            
+            addBotMessage(step.message);
+            
+            if (step.type === 'text') {
+                showTextInput({
+                    key: `logo-brief-${step.key}`,
+                    placeholder: step.placeholder,
+                    validation: step.validation
+                });
+            } else if (step.type === 'single') {
+                showSingleOptions({
+                    key: `logo-brief-${step.key}`,
+                    options: step.options,
+                    isLogoBrief: true
+                });
+            } else if (step.type === 'multi') {
+                showMultiOptions({
+                    key: `logo-brief-${step.key}`,
+                    options: step.options,
+                    isLogoBrief: true
+                });
+            }
+        }
+        
+        function showCategoryItemsSelection() {
+            if (!multiSelectGroups['service-categories'] || multiSelectGroups['service-categories'].length === 0) {
+                nextQuestion();
+                return;
+            }
+            
+            if (currentCategoryIndex >= multiSelectGroups['service-categories'].length) {
+                // All categories processed
+                nextQuestion();
+                return;
+            }
+            
+            const categoryId = multiSelectGroups['service-categories'][currentCategoryIndex];
+            const category = servicesDatabase.categories.find(c => c.id === categoryId);
+            const subcategories = getSubcategoriesByCategory(categoryId);
+            
+            if (!category) {
+                currentCategoryIndex++;
+                showCategoryItemsSelection();
+                return;
+            }
+            
+            addBotMessage(`Выберите конкретные услуги в категории "${category.icon} ${category.nameRu || category.name}":`);
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            if (!selectedItems[categoryId]) {
+                selectedItems[categoryId] = [];
+            }
+            
+            // Flatten all items from subcategories
+            const allItems = [];
+            subcategories.forEach(subcat => {
+                subcat.items.forEach(item => {
+                    if (!allItems.find(i => i === item)) {
+                        allItems.push(item);
+                    }
+                });
+            });
+            
+            allItems.forEach(item => {
+                const btn = document.createElement('button');
+                const isSelected = selectedItems[categoryId].includes(item);
+                btn.className = `option-btn rounded-xl py-3 px-4 text-left transition-all ${isSelected ? 'multi-selected' : ''}`;
+                if (!isSelected) {
+                    btn.style.cssText = 'background-color: #1a1a1a; border: 2px solid #2a2a2a;';
+                    btn.onmouseover = function() { this.style.backgroundColor = '#2a2a2a'; };
+                    btn.onmouseout = function() { this.style.backgroundColor = '#1a1a1a'; };
+                }
+                btn.textContent = getTranslation(item);
+                btn.onclick = () => {
+                    const index = selectedItems[categoryId].indexOf(item);
+                    if (index > -1) {
+                        selectedItems[categoryId].splice(index, 1);
+                        btn.classList.remove('multi-selected');
+                    } else {
+                        selectedItems[categoryId].push(item);
+                        btn.classList.add('multi-selected');
+                    }
+                    saveProgress();
+                };
+                container.appendChild(btn);
+            });
+            
+            // Add continue button
+            const continueBtn = document.createElement('button');
+            continueBtn.className = 'w-full mt-3 text-black font-bold py-3 px-6 rounded-xl transition-all';
+            continueBtn.style.cssText = 'background-color: #FFB800; color: #000000;';
+            continueBtn.onmouseover = function() { this.style.backgroundColor = '#FFA000'; };
+            continueBtn.onmouseout = function() { this.style.backgroundColor = '#FFB800'; };
+            continueBtn.textContent = currentCategoryIndex < multiSelectGroups['service-categories'].length - 1 ? 'Следующая категория' : 'Завершить выбор';
+            continueBtn.onclick = () => {
+                const selected = selectedItems[categoryId].length > 0 
+                    ? selectedItems[categoryId].map(item => getTranslation(item)).join(', ')
+                    : 'Пропустить';
+                addUserMessage(`${category.nameRu || category.name}: ${selected}`);
+                currentCategoryIndex++;
+                container.innerHTML = '';
+                setTimeout(() => {
+                    if (currentCategoryIndex < multiSelectGroups['service-categories'].length) {
+                        showCategoryItemsSelection();
+                    } else {
+                        nextQuestion();
+                    }
+                }, 500);
+            };
+            container.appendChild(continueBtn);
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('user-input');
+            const text = input.value.trim();
+            const isOptional = input.dataset.optional === 'true';
+            
+            // Allow empty for optional fields
+            if (!text && !isOptional) return;
+            
+            const questionKey = input.dataset.questionKey;
+            const validation = input.dataset.validation;
+            
+            // Validation
+            if (validation === 'email' && text && !text.includes('@')) {
+                addBotMessage('Пожалуйста, введите корректный email адрес.');
+                return;
+            }
+            
+            // URL validation
+            if (validation === 'url' && text) {
+                try {
+                    new URL(text);
+                } catch (e) {
+                    addBotMessage('Пожалуйста, введите корректный URL (например: https://example.com).');
+                    return;
+                }
+            }
+            
+            addUserMessage(text);
+            
+            // Handle brief mode
+            if (mode === 'brief' && questionKey) {
+                answers[questionKey] = text;
+                saveProgress();
+                input.value = '';
+                input.dataset.questionKey = '';
+                input.dataset.validation = '';
+                briefStep++;
+                setTimeout(() => showBriefQuestions(), 500);
+                return;
+            }
+            
+            // Handle logo brief text input
+            if (questionKey && questionKey.startsWith('logo-brief-')) {
+                const briefKey = questionKey.replace('logo-brief-', '');
+                if (!answers['logo-brief']) {
+                    answers['logo-brief'] = {};
+                }
+                answers['logo-brief'][briefKey] = text;
+                answers['logo-brief-step']++;
+                saveProgress();
+                input.value = '';
+                input.dataset.questionKey = '';
+                input.dataset.validation = '';
+                setTimeout(() => showLogoBrief(), 500);
+            } else if (questionKey) {
+                answers[questionKey] = text;
+                saveProgress();
+                input.value = '';
+                input.dataset.questionKey = '';
+                input.dataset.validation = '';
+                setTimeout(() => nextQuestion(), 500);
+            }
+        }
+
+        // Make handleKeyPress globally available
+        window.handleKeyPress = function(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        };
+
+        function nextQuestion() {
+            if (currentStep < questions.length - 1) {
+                showQuestion(currentStep + 1);
+            }
+        }
+
+        function showReview() {
+            const container = document.getElementById('chat-container');
+            const reviewDiv = document.createElement('div');
+            reviewDiv.className = 'chat-message flex items-start gap-3';
+            reviewDiv.innerHTML = `
+                <div class="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden flex items-center justify-center" style="background-color: #FFB800;">
+                    <img src="https://res.cloudinary.com/glide/image/fetch/f_auto,h_150,c_limit/https%3A%2F%2Ffirebasestorage.googleapis.com%2Fv0%2Fb%2Fglide-prod.appspot.com%2Fo%2Ficon-images%252Fanonymous-81e39d34-125e-4b02-8b6f-ca55bd762f88.svg%3Falt%3Dmedia%26token%3D0284c297-469e-49e6-b863-704868b845e2" alt="Bot" class="w-full h-full object-cover">
+                </div>
+                <div class="flex-1 rounded-2xl rounded-tl-none px-4 py-3" style="background-color: #1a1a1a;">
+                    <h3 class="font-bold mb-3" style="color: #FFB800;">Ваши ответы и расчет стоимости:</h3>
+                    <div id="review-content" class="space-y-2 text-sm">
+                        <!-- Review content will be inserted here -->
+                    </div>
+                </div>
+            `;
+            container.appendChild(reviewDiv);
+            scrollToBottom();
+            
+            generateReviewContent();
+            generateBriefAndPricing();
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = `
+                <button onclick="editAnswers()" class="w-full text-white font-bold py-3 px-6 rounded-xl transition-all" style="background-color: #FF9500;" onmouseover="this.style.backgroundColor='#FF8800'" onmouseout="this.style.backgroundColor='#FF9500'">
+                    ✏️ Редактировать ответы
+                </button>
+                <button onclick="confirmAndSend()" class="w-full mt-3 text-black font-bold py-3 px-6 rounded-xl transition-all" style="background-color: #FFB800;" onmouseover="this.style.backgroundColor='#FFA000'" onmouseout="this.style.backgroundColor='#FFB800'">
+                    ✅ Подтвердить и отправить
+                </button>
+            `;
+        }
+        
+        function generateBriefAndPricing() {
+            const clientType = answers['client-type'] || 'individual';
+            const userInfo = {
+                name: answers['user-name'],
+                position: answers['user-position'],
+                email: answers['user-email'],
+                telegram: answers['user-telegram'],
+                website: answers['user-website']
+            };
+            
+            const brief = generateBrief(
+                multiSelectGroups['service-categories'] || [],
+                selectedItems,
+                clientType,
+                userInfo
+            );
+            
+            const briefDiv = document.createElement('div');
+            briefDiv.className = 'chat-message flex items-start gap-3';
+            briefDiv.innerHTML = `
+                <div class="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden flex items-center justify-center" style="background-color: #FFB800;">
+                    <img src="https://res.cloudinary.com/glide/image/fetch/f_auto,h_150,c_limit/https%3A%2F%2Ffirebasestorage.googleapis.com%2Fv0%2Fb%2Fglide-prod.appspot.com%2Fo%2Ficon-images%252Fanonymous-81e39d34-125e-4b02-8b6f-ca55bd762f88.svg%3Falt%3Dmedia%26token%3D0284c297-469e-49e6-b863-704868b845e2" alt="Bot" class="w-full h-full object-cover">
+                </div>
+                <div class="flex-1 rounded-2xl rounded-tl-none px-4 py-3" style="background-color: #1a1a1a;">
+                    <h3 class="font-bold mb-3" style="color: #FFB800;">📋 Краткий бриф:</h3>
+                    <div class="space-y-2 text-sm mb-4">
+                        <p><strong>Клиент:</strong> ${brief.client.name} (${brief.client.position})</p>
+                        <p><strong>Email:</strong> ${brief.client.email}</p>
+                        <p><strong>Тип клиента:</strong> ${brief.clientType}</p>
+                        <p><strong>Выбранные категории:</strong> ${brief.categories.join(', ')}</p>
+                    </div>
+                    <h3 class="font-bold mb-3" style="color: #FFB800;">💰 Предварительная стоимость:</h3>
+                    <p class="text-2xl font-bold mb-2" style="color: #FFB800;">${brief.estimatedPrice.toLocaleString('ru-RU')} ₽</p>
+                    <p class="text-xs text-gray-400">*Финальная стоимость может отличаться после детального обсуждения проекта</p>
+                </div>
+            `;
+            document.getElementById('chat-container').appendChild(briefDiv);
+            scrollToBottom();
+            
+            // Store brief in answers
+            answers['brief'] = brief;
+            saveProgress();
+        }
+
+        function generateReviewContent() {
+            const reviewContent = document.getElementById('review-content');
+            reviewContent.innerHTML = '';
+            
+            // Add logo brief section if exists
+            if (answers['logo-brief'] && Object.keys(answers['logo-brief']).length > 0) {
+                const logoBriefSection = document.createElement('div');
+                logoBriefSection.className = 'mb-4 pb-4 border-b border-gray-700';
+                logoBriefSection.innerHTML = `<div class="font-semibold mb-2" style="color: #FFB800;">🎨 Бриф для логотипа</div>`;
+                
+                const logoBriefContent = document.createElement('div');
+                logoBriefContent.className = 'space-y-2 text-xs';
+                
+                const briefFields = {
+                    'company-name': 'Название компании/бренда',
+                    'company-description': 'Описание деятельности',
+                    'target-audience': 'Целевая аудитория',
+                    'project-goals': 'Цели проекта',
+                    'logo-messages': 'Сообщения и ассоциации',
+                    'logo-style': 'Стиль и настроение',
+                    'existing-branding': 'Существующий брендинг',
+                    'branding-details': 'Детали брендинга',
+                    'style-preferences': 'Предпочтения по стилю',
+                    'competitors': 'Конкуренты',
+                    'competitor-likes': 'Что нравится в логотипах конкурентов',
+                    'competitor-dislikes': 'Что не нравится в логотипах конкурентов',
+                    'unique-element': 'Уникальный элемент',
+                    'color-preferences': 'Предпочтения по цветам',
+                    'specific-colors': 'Конкретные цвета',
+                    'colors-to-avoid': 'Цвета, которых избегать',
+                    'font-preferences': 'Предпочтения по шрифтам',
+                    'logo-type': 'Тип логотипа',
+                    'additional-notes': 'Дополнительная информация',
+                    'special-requirements': 'Особые требования',
+                    'timeline': 'Временные рамки',
+                    'budget': 'Бюджет'
+                };
+                
+                Object.entries(answers['logo-brief']).forEach(([key, value]) => {
+                    if (value && value !== '' && (!Array.isArray(value) || value.length > 0)) {
+                        const fieldDiv = document.createElement('div');
+                        fieldDiv.className = 'text-gray-300';
+                        const label = briefFields[key] || key;
+                        let displayValue = '';
+                        if (Array.isArray(value)) {
+                            displayValue = value.join(', ');
+                        } else {
+                            displayValue = value;
+                        }
+                        fieldDiv.textContent = `${label}: ${displayValue}`;
+                        logoBriefContent.appendChild(fieldDiv);
+                    }
+                });
+                
+                logoBriefSection.appendChild(logoBriefContent);
+                reviewContent.appendChild(logoBriefSection);
+            }
+            
+            const sections = [
+                { title: 'Контактная информация', keys: ['user-name', 'user-position', 'user-email', 'user-telegram', 'user-website'] },
+                { title: 'Бренд', keys: ['brand-exists', 'brand-name'] },
+                { title: 'Тип клиента', keys: ['client-type'] },
+                { title: 'Сроки и ресурсы', keys: ['timeline', 'budget'] }
+            ];
+            
+            sections.forEach(section => {
+                const sectionDiv = document.createElement('div');
+                sectionDiv.className = 'mb-3 pb-3 border-b border-gray-700';
+                sectionDiv.innerHTML = `<div class="font-semibold mb-1" style="color: #FFB800;">${section.title}</div>`;
+                
+                section.keys.forEach(key => {
+                    if (answers[key] || (multiSelectGroups[key] && multiSelectGroups[key].length > 0)) {
+                        const itemDiv = document.createElement('div');
+                        itemDiv.className = 'text-gray-300 text-xs mt-1';
+                        let value = '';
+                        if (Array.isArray(answers[key]) || (multiSelectGroups[key] && multiSelectGroups[key].length > 0)) {
+                            const values = answers[key] || multiSelectGroups[key];
+                            const question = questions.find(q => q.key === key);
+                            if (question) {
+                                value = question.options
+                                    .filter(opt => values.includes(opt.value))
+                                    .map(opt => opt.text)
+                                    .join(', ');
+                            } else {
+                                value = values.join(', ');
+                            }
+                        } else {
+                            value = answers[key] || 'Не указано';
+                        }
+                        const label = questions.find(q => q.key === key)?.label || key;
+                        itemDiv.textContent = `${label}: ${value}`;
+                        sectionDiv.appendChild(itemDiv);
+                    }
+                });
+                
+                if (sectionDiv.children.length > 1) {
+                    reviewContent.appendChild(sectionDiv);
+                }
+            });
+        }
+
+        function editAnswers() {
+            addUserMessage('Редактировать ответы');
+            addBotMessage('Выберите, какой ответ вы хотите изменить:');
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            
+            questions.forEach((q, index) => {
+                if (!q.key) return;
+                if (q.type === 'logo-brief') {
+                    if (answers['logo-brief'] && Object.keys(answers['logo-brief']).length > 0) {
+                        const btn = document.createElement('button');
+                        btn.className = 'option-btn rounded-xl py-2 px-4 text-sm text-left';
+                        btn.style.cssText = 'background-color: #1a1a1a; border: 2px solid #2a2a2a;';
+                        btn.onmouseover = function() { this.style.backgroundColor = '#2a2a2a'; };
+                        btn.onmouseout = function() { this.style.backgroundColor = '#1a1a1a'; };
+                        btn.textContent = '🎨 Бриф для логотипа';
+                        btn.onclick = () => {
+                            currentStep = index;
+                            answers['logo-brief-step'] = 0;
+                            const container = document.getElementById('chat-container');
+                            container.innerHTML = '';
+                            restoreChat();
+                            showQuestion(index);
+                        };
+                        optionsContainer.appendChild(btn);
+                    }
+                } else if (q.type === 'categories' || q.type === 'category-items') {
+                    // Handle service categories separately
+                    if (q.type === 'categories' && multiSelectGroups['service-categories'] && multiSelectGroups['service-categories'].length > 0) {
+                        const btn = document.createElement('button');
+                        btn.className = 'option-btn rounded-xl py-2 px-4 text-sm text-left';
+                        btn.style.cssText = 'background-color: #1a1a1a; border: 2px solid #2a2a2a;';
+                        btn.onmouseover = function() { this.style.backgroundColor = '#2a2a2a'; };
+                        btn.onmouseout = function() { this.style.backgroundColor = '#1a1a1a'; };
+                        btn.textContent = q.label || 'Категории услуг';
+                        btn.onclick = () => {
+                            currentStep = index;
+                            const container = document.getElementById('chat-container');
+                            container.innerHTML = '';
+                            restoreChat();
+                            showQuestion(index);
+                        };
+                        optionsContainer.appendChild(btn);
+                    }
+                } else if (answers[q.key] || (multiSelectGroups[q.key] && multiSelectGroups[q.key].length > 0)) {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn rounded-xl py-2 px-4 text-sm text-left';
+                    btn.style.cssText = 'background-color: #1a1a1a; border: 2px solid #2a2a2a;';
+                    btn.onmouseover = function() { this.style.backgroundColor = '#2a2a2a'; };
+                    btn.onmouseout = function() { this.style.backgroundColor = '#1a1a1a'; };
+                    btn.textContent = q.label || q.key;
+                    btn.onclick = () => {
+                        currentStep = index;
+                        const container = document.getElementById('chat-container');
+                        container.innerHTML = '';
+                        restoreChat();
+                        showQuestion(index);
+                    };
+                    optionsContainer.appendChild(btn);
+                }
+            });
+            
+            const backBtn = document.createElement('button');
+            backBtn.className = 'w-full mt-3 text-white font-bold py-2 px-4 rounded-xl';
+            backBtn.style.cssText = 'background-color: #2a2a2a;';
+            backBtn.onmouseover = function() { this.style.backgroundColor = '#3a3a3a'; };
+            backBtn.onmouseout = function() { this.style.backgroundColor = '#2a2a2a'; };
+            backBtn.textContent = 'Назад к просмотру';
+            backBtn.onclick = () => {
+                const container = document.getElementById('chat-container');
+                container.innerHTML = '';
+                showReview();
+            };
+            optionsContainer.appendChild(backBtn);
+        }
+
+        function confirmAndSend() {
+            addUserMessage('Подтвердить и отправить');
+            nextQuestion();
+        }
+
+        function showCompletion() {
+            const container = document.getElementById('chat-container');
+            const completionDiv = document.createElement('div');
+            completionDiv.className = 'chat-message flex items-start gap-3';
+            completionDiv.innerHTML = `
+                <div class="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden flex items-center justify-center" style="background-color: #FFB800;">
+                    <img src="https://res.cloudinary.com/glide/image/fetch/f_auto,h_150,c_limit/https%3A%2F%2Ffirebasestorage.googleapis.com%2Fv0%2Fb%2Fglide-prod.appspot.com%2Fo%2Ficon-images%252Fanonymous-81e39d34-125e-4b02-8b6f-ca55bd762f88.svg%3Falt%3Dmedia%26token%3D0284c297-469e-49e6-b863-704868b845e2" alt="Bot" class="w-full h-full object-cover">
+                </div>
+                <div class="flex-1 rounded-2xl rounded-tl-none px-4 py-3" style="background-color: #1a1a1a;">
+                    <p class="text-white">🎉 Спасибо за прохождение опроса! Ваши ответы отправлены в Telegram. Мы свяжемся с вами в ближайшее время.</p>
+                </div>
+            `;
+            container.appendChild(completionDiv);
+            scrollToBottom();
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = `
+                <button onclick="downloadAnswers()" class="w-full text-black font-bold py-3 px-6 rounded-xl transition-all" style="background-color: #FFB800;" onmouseover="this.style.backgroundColor='#FFA000'" onmouseout="this.style.backgroundColor='#FFB800'">
+                    📥 Скачать ответы (JSON)
+                </button>
+                <button onclick="copyToClipboard()" class="w-full mt-3 text-white font-bold py-3 px-6 rounded-xl transition-all" style="background-color: #1a1a1a;" onmouseover="this.style.backgroundColor='#2a2a2a'" onmouseout="this.style.backgroundColor='#1a1a1a'">
+                    📋 Копировать ответы
+                </button>
+                <button onclick="restart()" class="w-full mt-3 text-white font-bold py-3 px-6 rounded-xl transition-all" style="background-color: #2a2a2a;" onmouseover="this.style.backgroundColor='#3a3a3a'" onmouseout="this.style.backgroundColor='#2a2a2a'">
+                    🔄 Пройти заново
+                </button>
+            `;
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('chat-container');
+            setTimeout(() => {
+                container.scrollTop = container.scrollHeight;
+            }, 100);
+        }
+
+        function restoreChat() {
+            // Handle brief mode
+            if (mode === 'brief' && selectedBriefType) {
+                // Handle studio service briefs
+                if (selectedBriefType === 'studio-service') {
+                    if (selectedServiceCategory) {
+                        const category = studioServices.categories.find(c => c.id === selectedServiceCategory);
+                        if (category) {
+                            addBotMessage('🎯 **Выберите категорию услуги:**');
+                            addUserMessage(category.nameRu);
+                            
+                            if (selectedService) {
+                                const service = category.services.find(s => s.id === selectedService);
+                                if (service) {
+                                    addBotMessage(`📋 **Выберите услугу из категории "${category.nameRu}":**`);
+                                    addUserMessage(service.name);
+                                    
+                                    const questions = generateServiceBriefQuestions(selectedService, selectedServiceCategory);
+                                    if (questions) {
+                                        for (let i = 0; i < briefStep && i < questions.length; i++) {
+                                            const question = questions[i];
+                                            if (!question) continue;
+                                            
+                                            if (question.condition) {
+                                                const conditionValue = answers[question.condition.key];
+                                                if (conditionValue !== question.condition.value) continue;
+                                            }
+                                            
+                                            addBotMessage(question.message);
+                                            
+                                            if (question.type === 'text') {
+                                                if (answers[question.key]) {
+                                                    addUserMessage(answers[question.key]);
+                                                }
+                                            } else if (question.type === 'single') {
+                                                if (answers[question.key]) {
+                                                    const option = question.options.find(opt => opt.value === answers[question.key]);
+                                                    if (option) {
+                                                        addUserMessage(option.text);
+                                                    }
+                                                }
+                                            } else if (question.type === 'multi') {
+                                                if (multiSelectGroups[question.key] && multiSelectGroups[question.key].length > 0) {
+                                                    const selectedTexts = question.options
+                                                        .filter(opt => multiSelectGroups[question.key].includes(opt.value))
+                                                        .map(opt => opt.text)
+                                                        .join(', ');
+                                                    addUserMessage(selectedTexts);
+                                                }
+                                            }
+                                        }
+                                    }
+                                    showServiceBriefQuestions();
+                                    return;
+                                }
+                            }
+                            showStudioServiceSelection();
+                            return;
+                        }
+                    }
+                    showStudioServiceCategorySelection();
+                    return;
+                }
+                
+                const briefTypeName = briefTypes.find(bt => bt.id === selectedBriefType)?.name || selectedBriefType;
+                addBotMessage('👋 Привет! Выберите тип брифа, который вы хотите заполнить:');
+                addUserMessage(briefTypeName);
+                
+                // Restore brief questions history
+                const questions = briefQuestions[selectedBriefType];
+                if (questions) {
+                    for (let i = 0; i < briefStep && i < questions.length; i++) {
+                        const question = questions[i];
+                        if (!question) continue;
+                        
+                        // Check condition
+                        if (question.condition) {
+                            const conditionValue = answers[question.condition.key];
+                            if (conditionValue !== question.condition.value) continue;
+                        }
+                        
+                        addBotMessage(question.message);
+                        
+                        if (question.type === 'text') {
+                            if (answers[question.key]) {
+                                addUserMessage(answers[question.key]);
+                            }
+                        } else if (question.type === 'single') {
+                            if (answers[question.key]) {
+                                const option = question.options.find(opt => opt.value === answers[question.key]);
+                                if (option) {
+                                    addUserMessage(option.text);
+                                }
+                            }
+                        } else if (question.type === 'multi') {
+                            if (multiSelectGroups[question.key] && multiSelectGroups[question.key].length > 0) {
+                                const selectedTexts = question.options
+                                    .filter(opt => multiSelectGroups[question.key].includes(opt.value))
+                                    .map(opt => opt.text)
+                                    .join(', ');
+                                addUserMessage(selectedTexts);
+                            }
+                        }
+                    }
+                }
+                return; // Don't restore onboarding questions in brief mode
+            }
+            
+            // Restore onboarding chat history from answers
+            for (let i = 0; i <= currentStep; i++) {
+                const question = questions[i];
+                if (!question) continue;
+                
+                if (i === 0) {
+                    addBotMessage(question.message);
+                } else if (question.type === 'text') {
+                    if (question.condition) {
+                        const conditionValue = answers[question.condition.key];
+                        if (conditionValue !== question.condition.value) continue;
+                    }
+                    addBotMessage(question.message);
+                    if (answers[question.key]) {
+                        addUserMessage(answers[question.key]);
+                    }
+                } else if (question.type === 'logo-brief') {
+                    if (question.condition) {
+                        const conditionValue = answers[question.condition.key];
+                        if (conditionValue !== question.condition.value) continue;
+                    }
+                    if (answers['logo-brief'] && Object.keys(answers['logo-brief']).length > 0) {
+                        addBotMessage('Бриф для логотипа заполнен');
+                    }
+                } else if (question.type === 'single') {
+                    addBotMessage(question.message);
+                    if (answers[question.key]) {
+                        const option = question.options.find(opt => opt.value === answers[question.key]);
+                        if (option) {
+                            addUserMessage(option.text);
+                        }
+                    }
+                } else if (question.type === 'multi') {
+                    addBotMessage(question.message);
+                    if (multiSelectGroups[question.key] && multiSelectGroups[question.key].length > 0) {
+                        const selectedTexts = question.options
+                            .filter(opt => multiSelectGroups[question.key].includes(opt.value))
+                            .map(opt => opt.text)
+                            .join(', ');
+                        addUserMessage(selectedTexts);
+                    }
+                }
+            }
+            
+            // Show current question
+            if (currentStep < questions.length) {
+                showQuestion(currentStep);
+            }
+        }
+
+        function updateProgress() {
+            const percent = Math.round(((currentStep + 1) / totalSteps) * 100);
+            document.getElementById('current-step').textContent = currentStep + 1;
+            document.getElementById('total-steps').textContent = totalSteps;
+            const progressBar = document.getElementById('progress-bar');
+            if (progressBar) {
+                progressBar.style.width = `${percent}%`;
+            }
+        }
+
+        function saveProgress() {
+            const data = {
+                step: currentStep,
+                answers: answers,
+                multiSelectGroups: multiSelectGroups,
+                selectedItems: selectedItems,
+                currentCategoryIndex: currentCategoryIndex,
+                mode: mode,
+                selectedBriefType: selectedBriefType,
+                briefStep: briefStep,
+                selectedServiceCategory: selectedServiceCategory,
+                selectedService: selectedService
+            };
+            localStorage.setItem('onboarding-progress', JSON.stringify(data));
+        }
+
+        function loadProgress() {
+            const saved = localStorage.getItem('onboarding-progress');
+            if (saved) {
+                const data = JSON.parse(saved);
+                currentStep = data.step || 0;
+                Object.assign(answers, data.answers || {});
+                Object.assign(multiSelectGroups, data.multiSelectGroups || {});
+                if (data.selectedCategories) {
+                    selectedCategories.length = 0;
+                    selectedCategories.push(...data.selectedCategories);
+                }
+                if (data.selectedItems) {
+                    Object.assign(selectedItems, data.selectedItems);
+                }
+                currentCategoryIndex = data.currentCategoryIndex || 0;
+                mode = data.mode || 'onboarding';
+                selectedBriefType = data.selectedBriefType || null;
+                briefStep = data.briefStep || 0;
+                selectedServiceCategory = data.selectedServiceCategory || null;
+                selectedService = data.selectedService || null;
+            }
+        }
+
+        async function sendToTelegram() {
+            // Try to detect chat_id if not set
+            if (!TELEGRAM_CHAT_ID) {
+                await detectChatId();
+            }
+            
+            if (!TELEGRAM_CHAT_ID) {
+                console.error('Chat ID не определен. Отправьте любое сообщение боту, чтобы он мог определить ваш ID.');
+                alert('Не удалось отправить в Telegram. Пожалуйста, отправьте любое сообщение боту, чтобы он мог определить ваш ID, затем попробуйте снова.');
+                return;
+            }
+
+            const fullData = {
+                ...answers,
+                timestamp: new Date().toISOString(),
+                userInfo: {
+                    name: answers['user-name'],
+                    position: answers['user-position'],
+                    email: answers['user-email'],
+                    telegram: answers['user-telegram'],
+                    website: answers['user-website']
+                }
+            };
+
+            let message = `🎯 *Новый ответ на опросник*\n\n`;
+            message += `👤 *Контактная информация:*\n`;
+            message += `Имя: ${answers['user-name'] || 'Не указано'}\n`;
+            message += `Должность: ${answers['user-position'] || 'Не указано'}\n`;
+            message += `Email: ${answers['user-email'] || 'Не указано'}\n`;
+            message += `Telegram: ${answers['user-telegram'] || 'Не указано'}\n`;
+            if (answers['user-website']) {
+                message += `Сайт: ${answers['user-website']}\n`;
+            }
+            message += `\n`;
+            message += `📋 *Ответы:*\n\n`;
+
+            // Add logo brief if exists
+            if (answers['logo-brief'] && Object.keys(answers['logo-brief']).length > 0) {
+                message += `\n🎨 *БРИФ ДЛЯ ЛОГОТИПА:*\n\n`;
+                const briefFields = {
+                    'company-name': 'Название компании/бренда',
+                    'company-description': 'Описание деятельности',
+                    'target-audience': 'Целевая аудитория',
+                    'project-goals': 'Цели проекта',
+                    'logo-messages': 'Сообщения и ассоциации',
+                    'logo-style': 'Стиль и настроение',
+                    'existing-branding': 'Существующий брендинг',
+                    'branding-details': 'Детали брендинга',
+                    'style-preferences': 'Предпочтения по стилю',
+                    'competitors': 'Конкуренты',
+                    'competitor-likes': 'Что нравится в логотипах конкурентов',
+                    'competitor-dislikes': 'Что не нравится в логотипах конкурентов',
+                    'unique-element': 'Уникальный элемент',
+                    'color-preferences': 'Предпочтения по цветам',
+                    'specific-colors': 'Конкретные цвета',
+                    'colors-to-avoid': 'Цвета, которых избегать',
+                    'font-preferences': 'Предпочтения по шрифтам',
+                    'logo-type': 'Тип логотипа',
+                    'additional-notes': 'Дополнительная информация',
+                    'special-requirements': 'Особые требования',
+                    'timeline': 'Временные рамки',
+                    'budget': 'Бюджет'
+                };
+                
+                Object.entries(answers['logo-brief']).forEach(([key, value]) => {
+                    if (value && value !== '' && (!Array.isArray(value) || value.length > 0)) {
+                        const label = briefFields[key] || key;
+                        let displayValue = '';
+                        if (Array.isArray(value)) {
+                            displayValue = value.join(', ');
+                        } else {
+                            displayValue = value;
+                        }
+                        message += `*${label}:* ${displayValue}\n`;
+                    }
+                });
+                message += `\n`;
+            }
+            
+            // Add service categories and items
+            if (multiSelectGroups['service-categories'] && multiSelectGroups['service-categories'].length > 0) {
+                message += `*Выбранные категории услуг:*\n`;
+                multiSelectGroups['service-categories'].forEach(categoryId => {
+                    const category = servicesDatabase.categories.find(c => c.id === categoryId);
+                    const items = selectedItems[categoryId] || [];
+                    message += `${category ? (category.nameRu || category.name) : categoryId}: ${items.length > 0 ? items.map(item => getTranslation(item)).join(', ') : 'Пропущено'}\n`;
+                });
+                message += `\n`;
+            }
+            
+            // Add brief and pricing if available
+            if (answers['brief']) {
+                const brief = answers['brief'];
+                message += `*💰 Предварительная стоимость:* ${brief.estimatedPrice.toLocaleString('ru-RU')} ₽\n\n`;
+            }
+            
+            questions.forEach(q => {
+                if (!q.key) return;
+                if (['user-name', 'user-position', 'user-email', 'user-telegram', 'user-website', 'service-categories', 'category-items'].includes(q.key)) return;
+                
+                let value = '';
+                if (Array.isArray(answers[q.key]) || (multiSelectGroups[q.key] && multiSelectGroups[q.key].length > 0)) {
+                    const values = answers[q.key] || multiSelectGroups[q.key];
+                    value = q.options
+                        ? q.options.filter(opt => values.includes(opt.value)).map(opt => opt.text).join(', ')
+                        : values.join(', ');
+                } else {
+                    value = answers[q.key] || 'Не указано';
+                }
+                
+                if (value && value !== 'Не указано') {
+                    message += `*${q.label}:* ${value}\n`;
+                }
+            });
+
+            message += `\n📅 ${new Date().toLocaleString('ru-RU')}`;
+
+            try {
+                const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: TELEGRAM_CHAT_ID,
+                        text: message,
+                        parse_mode: 'Markdown'
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.description || 'Ошибка отправки');
+                }
+
+                const jsonData = JSON.stringify(fullData, null, 2);
+                const jsonMessage = jsonData.length > 4000 
+                    ? `📎 *Полные данные (JSON - обрезано):*\n\`\`\`json\n${jsonData.substring(0, 3900)}...\n\`\`\``
+                    : `📎 *Полные данные (JSON):*\n\`\`\`json\n${jsonData}\n\`\`\``;
+                
+                await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: TELEGRAM_CHAT_ID,
+                        text: jsonMessage,
+                        parse_mode: 'Markdown'
+                    })
+                });
+            } catch (error) {
+                console.error('Ошибка отправки в Telegram:', error);
+                let errorMessage = error.message || 'Неизвестная ошибка';
+                
+                // If chat not found, try to detect chat_id again
+                if (errorMessage.includes('chat not found') || errorMessage.includes('chat_id') || errorMessage.includes('Bad Request')) {
+                    const detected = await detectChatId();
+                    if (detected && TELEGRAM_CHAT_ID) {
+                        // Retry sending
+                        try {
+                            const retryResponse = await fetch(url, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    chat_id: TELEGRAM_CHAT_ID,
+                                    text: message,
+                                    parse_mode: 'Markdown'
+                                })
+                            });
+                            if (retryResponse.ok) {
+                                console.log('Сообщение успешно отправлено после повторной попытки');
+                                return;
+                            }
+                        } catch (retryError) {
+                            console.error('Ошибка при повторной попытке:', retryError);
+                        }
+                    }
+                    alert('Не удалось отправить в Telegram. Пожалуйста, отправьте любое сообщение боту, чтобы он мог определить ваш Chat ID, затем попробуйте снова.');
+                } else {
+                    alert(`Ошибка отправки в Telegram: ${errorMessage}\n\nВы можете скачать ответы вручную.`);
+                }
+            }
+        }
+
+        function downloadAnswers() {
+            const dataStr = JSON.stringify(answers, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'onboarding-answers.json';
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function copyToClipboard() {
+            const dataStr = JSON.stringify(answers, null, 2);
+            navigator.clipboard.writeText(dataStr).then(() => {
+                alert('Ответы скопированы в буфер обмена!');
+            });
+        }
+
+        // Brief functions
+        // Cases and Gallery functions
+        function openBrandbook(caseItem) {
+            const pdfShowcase = caseItem.pdfShowcases;
+            if (!pdfShowcase || pdfShowcase.includes('${') || pdfShowcase.includes('${pdfShowcase')) {
+                console.warn('Invalid pdfShowcase URL:', pdfShowcase);
+                return;
+            }
+            
+            const caseName = caseItem.name || caseItem.company || 'Брендбук';
+            
+            // Create a new window for the brandbook
+            const brandbookWindow = window.open('', '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+            
+            // Check if it's an iframe embed (like Kinescope)
+            if (pdfShowcase.includes('<iframe')) {
+                // Extract iframe src
+                const iframeMatch = pdfShowcase.match(/src=["']([^"']+)["']/);
+                const iframeSrc = iframeMatch ? iframeMatch[1] : '';
+                const iframeAttrs = pdfShowcase.match(/allow=["']([^"']+)["']/);
+                const iframeAllow = iframeAttrs ? iframeAttrs[1] : 'autoplay; fullscreen; picture-in-picture';
+                const widthMatch = pdfShowcase.match(/width=["'](\d+)["']/);
+                const heightMatch = pdfShowcase.match(/height=["'](\d+)["']/);
+                const iframeWidth = widthMatch ? widthMatch[1] : '100%';
+                const iframeHeight = heightMatch ? heightMatch[1] : '100%';
+                
+                brandbookWindow.document.write(`
+                    <!DOCTYPE html>
+                    <html lang="ru">
+                    <head>
+                        <meta charset="UTF-8">
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                        <title>${caseName} - Брендбук</title>
+                        <style>
+                            * { margin: 0; padding: 0; box-sizing: border-box; }
+                            body { 
+                                background: #000; 
+                                display: flex; 
+                                justify-content: center; 
+                                align-items: center; 
+                                min-height: 100vh;
+                                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                            }
+                            .container {
+                                width: 100%;
+                                height: 100vh;
+                                display: flex;
+                                flex-direction: column;
+                            }
+                            .header {
+                                background: #1a1a1a;
+                                padding: 15px 20px;
+                                border-bottom: 1px solid #2a2a2a;
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                            }
+                            .header h1 {
+                                color: #FFB800;
+                                font-size: 18px;
+                                font-weight: bold;
+                            }
+                            .close-btn {
+                                background: #2a2a2a;
+                                color: #fff;
+                                border: none;
+                                padding: 8px 16px;
+                                border-radius: 8px;
+                                cursor: pointer;
+                                font-size: 14px;
+                            }
+                            .close-btn:hover {
+                                background: #3a3a3a;
+                            }
+                            .iframe-container {
+                                flex: 1;
+                                width: 100%;
+                                display: flex;
+                                justify-content: center;
+                                align-items: center;
+                                background: #000;
+                            }
+                            iframe {
+                                width: ${iframeWidth};
+                                height: ${iframeHeight};
+                                max-width: 100%;
+                                max-height: 100%;
+                                border: none;
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="container">
+                            <div class="header">
+                                <h1>${caseName} - Брендбук</h1>
+                                <button class="close-btn" onclick="window.close()">Закрыть</button>
+                            </div>
+                            <div class="iframe-container">
+                                <iframe src="${iframeSrc}" allow="${iframeAllow}" frameborder="0" allowfullscreen></iframe>
+                            </div>
+                        </div>
+                    </body>
+                    </html>
+                `);
+            } else if (pdfShowcase.includes('drive.google.com')) {
+                // Google Drive preview
+                brandbookWindow.document.write(`
+                    <!DOCTYPE html>
+                    <html lang="ru">
+                    <head>
+                        <meta charset="UTF-8">
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                        <title>${caseName} - Брендбук</title>
+                        <style>
+                            * { margin: 0; padding: 0; box-sizing: border-box; }
+                            body { 
+                                background: #000; 
+                                display: flex; 
+                                flex-direction: column;
+                                height: 100vh;
+                                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                            }
+                            .header {
+                                background: #1a1a1a;
+                                padding: 15px 20px;
+                                border-bottom: 1px solid #2a2a2a;
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                            }
+                            .header h1 {
+                                color: #FFB800;
+                                font-size: 18px;
+                                font-weight: bold;
+                            }
+                            .close-btn {
+                                background: #2a2a2a;
+                                color: #fff;
+                                border: none;
+                                padding: 8px 16px;
+                                border-radius: 8px;
+                                cursor: pointer;
+                                font-size: 14px;
+                            }
+                            .close-btn:hover {
+                                background: #3a3a3a;
+                            }
+                            .iframe-container {
+                                flex: 1;
+                                width: 100%;
+                                background: #000;
+                            }
+                            iframe {
+                                width: 100%;
+                                height: 100%;
+                                border: none;
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="header">
+                            <h1>${caseName} - Брендбук</h1>
+                            <button class="close-btn" onclick="window.close()">Закрыть</button>
+                        </div>
+                        <div class="iframe-container">
+                            <iframe src="${pdfShowcase}" frameborder="0"></iframe>
+                        </div>
+                    </body>
+                    </html>
+                `);
+            } else if (pdfShowcase.includes('notion.site') || pdfShowcase.includes('notion.so')) {
+                // Notion page or PDF
+                if (pdfShowcase.includes('file.notion.so') && pdfShowcase.includes('.pdf')) {
+                    // Notion PDF file - open directly
+                    brandbookWindow.location.href = pdfShowcase;
+                } else {
+                    // Notion page - embed in iframe
+                    brandbookWindow.document.write(`
+                        <!DOCTYPE html>
+                        <html lang="ru">
+                        <head>
+                            <meta charset="UTF-8">
+                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                            <title>${caseName} - Брендбук</title>
+                            <style>
+                                * { margin: 0; padding: 0; box-sizing: border-box; }
+                                body { 
+                                    background: #000; 
+                                    display: flex; 
+                                    flex-direction: column;
+                                    height: 100vh;
+                                    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                                }
+                                .header {
+                                    background: #1a1a1a;
+                                    padding: 15px 20px;
+                                    border-bottom: 1px solid #2a2a2a;
+                                    display: flex;
+                                    justify-content: space-between;
+                                    align-items: center;
+                                }
+                                .header h1 {
+                                    color: #FFB800;
+                                    font-size: 18px;
+                                    font-weight: bold;
+                                }
+                                .close-btn {
+                                    background: #2a2a2a;
+                                    color: #fff;
+                                    border: none;
+                                    padding: 8px 16px;
+                                    border-radius: 8px;
+                                    cursor: pointer;
+                                    font-size: 14px;
+                                }
+                                .close-btn:hover {
+                                    background: #3a3a3a;
+                                }
+                                .iframe-container {
+                                    flex: 1;
+                                    width: 100%;
+                                    background: #000;
+                                }
+                                iframe {
+                                    width: 100%;
+                                    height: 100%;
+                                    border: none;
+                                }
+                            </style>
+                        </head>
+                        <body>
+                            <div class="header">
+                                <h1>${caseName} - Брендбук</h1>
+                                <button class="close-btn" onclick="window.close()">Закрыть</button>
+                            </div>
+                            <div class="iframe-container">
+                                <iframe src="${pdfShowcase}" frameborder="0"></iframe>
+                            </div>
+                        </body>
+                        </html>
+                    `);
+                }
+            } else {
+                // Regular URL - redirect or embed based on type
+                if (pdfShowcase.startsWith('http://') || pdfShowcase.startsWith('https://')) {
+                    // Check if it's a direct website (like eight-pay.com)
+                    if (pdfShowcase.includes('.com') && !pdfShowcase.includes('drive.google') && !pdfShowcase.includes('notion')) {
+                        brandbookWindow.document.write(`
+                            <!DOCTYPE html>
+                            <html lang="ru">
+                            <head>
+                                <meta charset="UTF-8">
+                                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                                <title>${caseName} - Брендбук</title>
+                                <style>
+                                    * { margin: 0; padding: 0; box-sizing: border-box; }
+                                    body { 
+                                        background: #000; 
+                                        display: flex; 
+                                        flex-direction: column;
+                                        height: 100vh;
+                                        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                                    }
+                                    .header {
+                                        background: #1a1a1a;
+                                        padding: 15px 20px;
+                                        border-bottom: 1px solid #2a2a2a;
+                                        display: flex;
+                                        justify-content: space-between;
+                                        align-items: center;
+                                    }
+                                    .header h1 {
+                                        color: #FFB800;
+                                        font-size: 18px;
+                                        font-weight: bold;
+                                    }
+                                    .close-btn {
+                                        background: #2a2a2a;
+                                        color: #fff;
+                                        border: none;
+                                        padding: 8px 16px;
+                                        border-radius: 8px;
+                                        cursor: pointer;
+                                        font-size: 14px;
+                                    }
+                                    .close-btn:hover {
+                                        background: #3a3a3a;
+                                    }
+                                    .iframe-container {
+                                        flex: 1;
+                                        width: 100%;
+                                        background: #000;
+                                    }
+                                    iframe {
+                                        width: 100%;
+                                        height: 100%;
+                                        border: none;
+                                    }
+                                </style>
+                            </head>
+                            <body>
+                                <div class="header">
+                                    <h1>${caseName} - Брендбук</h1>
+                                    <button class="close-btn" onclick="window.close()">Закрыть</button>
+                                </div>
+                                <div class="iframe-container">
+                                    <iframe src="${pdfShowcase}" frameborder="0" allowfullscreen></iframe>
+                                </div>
+                            </body>
+                            </html>
+                        `);
+                    } else {
+                        // Direct redirect for other URLs
+                        brandbookWindow.location.href = pdfShowcase;
+                    }
+                } else {
+                    // Invalid URL
+                    brandbookWindow.document.write(`
+                        <!DOCTYPE html>
+                        <html lang="ru">
+                        <head>
+                            <meta charset="UTF-8">
+                            <title>Ошибка</title>
+                            <style>
+                                body { background: #000; color: #fff; font-family: sans-serif; padding: 20px; text-align: center; }
+                            </style>
+                        </head>
+                        <body>
+                            <h1>Ошибка загрузки брендбука</h1>
+                            <p>Неверная ссылка: ${pdfShowcase}</p>
+                            <button onclick="window.close()" style="margin-top: 20px; padding: 10px 20px; background: #FFB800; color: #000; border: none; border-radius: 8px; cursor: pointer;">Закрыть</button>
+                        </body>
+                        </html>
+                    `);
+                }
+            }
+        }
+        
+        function showCases() {
+            addBotMessage('📁 <strong>Наши кейсы</strong><br><br>Мы работали с множеством проектов в различных отраслях. Вот некоторые из наших работ:');
+            
+            const container = document.getElementById('chat-container');
+            
+            // Show all cases with pdfShowcases first, then others, sorted by rating
+            // Filter out invalid template literals in URLs
+            const casesWithBrandbook = (casesDatabase || [])
+                .filter(c => {
+                    const hasValidImage = c.image && !c.image.includes('${') && !c.image.includes('${caseltem');
+                    const hasValidPdf = c.pdfShowcases && c.pdfShowcases.trim() !== '' && !c.pdfShowcases.includes('${') && !c.pdfShowcases.includes('${pdfShowcase');
+                    return (c.name || c.company) && hasValidImage && hasValidPdf;
+                })
+                .sort((a, b) => (b.rating || 0) - (a.rating || 0));
+            
+            const casesWithoutBrandbook = (casesDatabase || [])
+                .filter(c => {
+                    const hasValidImage = c.image && !c.image.includes('${') && !c.image.includes('${caseltem');
+                    const hasNoPdf = !c.pdfShowcases || c.pdfShowcases.trim() === '' || c.pdfShowcases.includes('${');
+                    return (c.name || c.company) && hasValidImage && hasNoPdf;
+                })
+                .sort((a, b) => (b.rating || 0) - (a.rating || 0));
+            
+            const topCases = [...casesWithBrandbook, ...casesWithoutBrandbook].slice(0, 12);
+            
+            if (topCases.length === 0) {
+                addBotMessage('К сожалению, кейсы пока не загружены. Пожалуйста, попробуйте позже.');
+                return;
+            }
+            
+            topCases.forEach((caseItem, index) => {
+                setTimeout(() => {
+                    const caseCard = document.createElement('div');
+                    caseCard.className = 'chat-message flex items-start gap-3';
+                    const caseName = caseItem.name || caseItem.company || 'Проект';
+                    const caseDescription = caseItem.description || '';
+                    const servicesHtml = caseItem.services && caseItem.services.length > 0 
+                        ? `<div class="flex flex-wrap gap-1 mb-2">${caseItem.services.slice(0, 3).map(s => `<span class="text-xs px-2 py-1 rounded" style="background-color: #FFB800; color: #000;">${s}</span>`).join('')}</div>` 
+                        : '';
+                    const linkHtml = caseItem.link 
+                        ? `<a href="${caseItem.link}" target="_blank" class="text-xs text-yellow-400 underline mr-2">Посмотреть проект →</a>` 
+                        : '';
+                    
+                    const hasBrandbook = caseItem.pdfShowcases && caseItem.pdfShowcases.trim() !== '';
+                    const brandbookBtn = hasBrandbook
+                        ? `<button class="brandbook-btn text-xs px-3 py-1 rounded font-bold transition-all" style="background-color: #30D158; color: #000; border: none; cursor: pointer;" onmouseover="this.style.backgroundColor='#28C04A'" onmouseout="this.style.backgroundColor='#30D158'">📖 Просмотреть брендбук</button>`
+                        : '';
+                    
+                    // Validate image URL to prevent template literal errors
+                    const caseImageUrl = caseItem.image && !caseItem.image.includes('${') && !caseItem.image.includes('${caseltem') 
+                        ? caseItem.image 
+                        : null;
+                    
+                    caseCard.innerHTML = `
+                        <div class="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden flex items-center justify-center" style="background-color: #FFB800;">
+                            <img src="https://res.cloudinary.com/glide/image/fetch/f_auto,h_150,c_limit/https%3A%2F%2Ffirebasestorage.googleapis.com%2Fv0%2Fb%2Fglide-prod.appspot.com%2Fo%2Ficon-images%252Fanonymous-81e39d34-125e-4b02-8b6f-ca55bd762f88.svg%3Falt%3Dmedia%26token%3D0284c297-469e-49e6-b863-704868b845e2" alt="Bot" class="w-full h-full object-cover">
+                        </div>
+                        <div class="rounded-2xl rounded-tl-none px-4 py-3" style="max-width: 80%; width: fit-content; min-width: fit-content; background-color: #1a1a1a;">
+                            <div class="mb-2">
+                                ${caseImageUrl ? `<img src="${caseImageUrl}" alt="${caseName}" class="case-image rounded-lg w-full max-w-xs mb-2 ${hasBrandbook ? 'cursor-pointer' : ''}" style="max-height: 200px; object-fit: cover;" onerror="this.style.display='none'">` : ''}
+                                <h4 class="font-bold text-white mb-1">${caseName}</h4>
+                                ${caseDescription ? `<p class="text-sm text-gray-300 mb-2">${caseDescription}</p>` : ''}
+                                ${servicesHtml}
+                                <div class="flex flex-wrap gap-2 items-center mt-2">
+                                    ${linkHtml}
+                                    ${brandbookBtn}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Add event listeners
+                    if (hasBrandbook) {
+                        const brandbookButton = caseCard.querySelector('.brandbook-btn');
+                        if (brandbookButton) {
+                            brandbookButton.addEventListener('click', () => openBrandbook(caseItem));
+                        }
+                        const caseImage = caseCard.querySelector('.case-image');
+                        if (caseImage) {
+                            caseImage.addEventListener('click', () => openBrandbook(caseItem));
+                        }
+                    }
+                    
+                    container.appendChild(caseCard);
+                    scrollToBottom();
+                }, index * 200);
+            });
+            
+            setTimeout(() => {
+                const container = document.getElementById('options-container');
+                container.innerHTML = '';
+                
+                const backBtn = document.createElement('button');
+                backBtn.className = 'w-full text-white font-bold py-3 px-6 rounded-xl transition-all';
+                backBtn.style.cssText = 'background-color: #2a2a2a; border: 2px solid #3a3a3a;';
+                backBtn.onmouseover = function() { this.style.backgroundColor = '#3a3a3a'; };
+                backBtn.onmouseout = function() { this.style.backgroundColor = '#2a2a2a'; };
+                backBtn.textContent = '← Вернуться на главную';
+                backBtn.onclick = () => {
+                    const chatContainer = document.getElementById('chat-container');
+                    chatContainer.innerHTML = '';
+                    showLoadingScreen();
+                };
+                container.appendChild(backBtn);
+                
+                const galleryBtn = document.createElement('button');
+                galleryBtn.className = 'w-full text-black font-bold py-3 px-6 rounded-xl transition-all';
+                galleryBtn.style.cssText = 'background-color: #30D158; color: #000000;';
+                galleryBtn.onmouseover = function() { this.style.backgroundColor = '#28C04A'; };
+                galleryBtn.onmouseout = function() { this.style.backgroundColor = '#30D158'; };
+                galleryBtn.textContent = '🖼️ Просмотреть галерею';
+                galleryBtn.onclick = () => {
+                    const chatContainer = document.getElementById('chat-container');
+                    chatContainer.innerHTML = '';
+                    showGallery();
+                };
+                container.appendChild(galleryBtn);
+                
+                const startBtn = document.createElement('button');
+                startBtn.className = 'w-full mt-3 text-black font-bold py-3 px-6 rounded-xl transition-all';
+                startBtn.style.cssText = 'background-color: #FFB800; color: #000000;';
+                startBtn.onmouseover = function() { this.style.backgroundColor = '#FFA000'; };
+                startBtn.onmouseout = function() { this.style.backgroundColor = '#FFB800'; };
+                startBtn.textContent = 'Начать опрос';
+                startBtn.onclick = () => {
+                    addUserMessage('Начать опрос');
+                    container.innerHTML = '';
+                    setTimeout(() => nextQuestion(), 500);
+                };
+                container.appendChild(startBtn);
+            }, topCases.length * 300 + 500);
+        }
+
+        function showGallery(category = null) {
+            addBotMessage(`🖼️ <strong>Галерея работ</strong><br><br>${category ? `Работы в категории "${category}":` : 'Наши лучшие работы:'}`);
+            
+            const container = document.getElementById('chat-container');
+            
+            // Filter gallery items
+            let galleryItems = (galleryDatabase || []);
+            if (category) {
+                galleryItems = galleryItems.filter(item => item.category === category);
+            }
+            
+            // Show top 8 items sorted by rating
+            // Filter out invalid template literals in URLs
+            const topItems = galleryItems
+                .filter(item => {
+                    if (!item.name) return false;
+                    const imgUrl = item.mainImg || item.youtubePic || item.image;
+                    return imgUrl && !imgUrl.includes('${') && !imgUrl.includes('${imageUrl');
+                })
+                .sort((a, b) => (b.rating || 0) - (a.rating || 0))
+                .slice(0, 8);
+            
+            topItems.forEach((item, index) => {
+                setTimeout(() => {
+                    const itemCard = document.createElement('div');
+                    itemCard.className = 'chat-message flex items-start gap-3';
+                    // Validate image URL to prevent template literal errors
+                    const rawImageUrl = item.mainImg || item.youtubePic || item.image;
+                    const imageUrl = rawImageUrl && !rawImageUrl.includes('${') && !rawImageUrl.includes('${imageUrl') 
+                        ? rawImageUrl 
+                        : null;
+                    itemCard.innerHTML = `
+                        <div class="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden flex items-center justify-center" style="background-color: #FFB800;">
+                            <img src="https://res.cloudinary.com/glide/image/fetch/f_auto,h_150,c_limit/https%3A%2F%2Ffirebasestorage.googleapis.com%2Fv0%2Fb%2Fglide-prod.appspot.com%2Fo%2Ficon-images%252Fanonymous-81e39d34-125e-4b02-8b6f-ca55bd762f88.svg%3Falt%3Dmedia%26token%3D0284c297-469e-49e6-b863-704868b845e2" alt="Bot" class="w-full h-full object-cover">
+                        </div>
+                        <div class="rounded-2xl rounded-tl-none px-4 py-3" style="max-width: 80%; width: fit-content; min-width: fit-content; background-color: #1a1a1a;">
+                            <div class="mb-2">
+                                ${imageUrl ? `<img src="${imageUrl}" alt="${item.name}" class="rounded-lg w-full max-w-xs mb-2" style="max-height: 200px; object-fit: cover;" onerror="this.style.display='none'">` : ''}
+                                <h4 class="font-bold text-white mb-1">${item.name}</h4>
+                                ${item.company ? `<p class="text-xs text-gray-400 mb-1">${item.company}</p>` : ''}
+                                ${item.itemType ? `<span class="text-xs px-2 py-1 rounded mb-2 inline-block" style="background-color: #30D158; color: #000;">${item.itemType}</span>` : ''}
+                                ${item.videoUrl ? `<a href="${item.videoUrl}" target="_blank" class="text-xs text-yellow-400 underline block mt-2">Смотреть видео →</a>` : ''}
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(itemCard);
+                    scrollToBottom();
+                }, index * 200);
+            });
+            
+            setTimeout(() => {
+                const container = document.getElementById('options-container');
+                container.innerHTML = '';
+                
+                const casesBtn = document.createElement('button');
+                casesBtn.className = 'w-full text-black font-bold py-3 px-6 rounded-xl transition-all';
+                casesBtn.style.cssText = 'background-color: #30D158; color: #000000;';
+                casesBtn.onmouseover = function() { this.style.backgroundColor = '#28C04A'; };
+                casesBtn.onmouseout = function() { this.style.backgroundColor = '#30D158'; };
+                casesBtn.textContent = '📁 Просмотреть кейсы';
+                casesBtn.onclick = () => {
+                    const chatContainer = document.getElementById('chat-container');
+                    chatContainer.innerHTML = '';
+                    showCases();
+                };
+                container.appendChild(casesBtn);
+                
+                const backBtn = document.createElement('button');
+                backBtn.className = 'w-full mt-3 text-white font-bold py-3 px-6 rounded-xl transition-all';
+                backBtn.style.cssText = 'background-color: #2a2a2a; border: 2px solid #3a3a3a;';
+                backBtn.onmouseover = function() { this.style.backgroundColor = '#3a3a3a'; };
+                backBtn.onmouseout = function() { this.style.backgroundColor = '#2a2a2a'; };
+                backBtn.textContent = '← Вернуться на главную';
+                backBtn.onclick = () => {
+                    const chatContainer = document.getElementById('chat-container');
+                    chatContainer.innerHTML = '';
+                    showLoadingScreen();
+                };
+                container.appendChild(backBtn);
+            }, topItems.length * 200 + 500);
+        }
+
+        let selectedServiceCategory = null;
+        let selectedService = null;
+        
+        function showBriefTypeSelection() {
+            addBotMessage('👋 Привет! Выберите тип брифа, который вы хотите заполнить:');
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            // Add option for studio service brief
+            const serviceBriefBtn = document.createElement('button');
+            serviceBriefBtn.className = 'option-btn rounded-xl py-3 px-4 text-left transition-all mb-2';
+            serviceBriefBtn.style.cssText = 'background-color: #FFB800; border: 2px solid #FFB800; color: #000000; font-weight: bold;';
+            serviceBriefBtn.onmouseover = function() { this.style.backgroundColor = '#FFA000'; this.style.borderColor = '#FFA000'; };
+            serviceBriefBtn.onmouseout = function() { this.style.backgroundColor = '#FFB800'; this.style.borderColor = '#FFB800'; };
+            serviceBriefBtn.innerHTML = '<span class="text-xl mr-2">🎯</span><span>Бриф по услуге студии BMD ONE</span>';
+            serviceBriefBtn.onclick = () => {
+                addUserMessage('Бриф по услуге студии BMD ONE');
+                container.innerHTML = '';
+                selectedServiceCategory = null;
+                selectedService = null;
+                selectedBriefType = 'studio-service';
+                briefStep = 0;
+                answers['brief-type'] = 'studio-service';
+                saveProgress();
+                setTimeout(() => showStudioServiceCategorySelection(), 500);
+            };
+            container.appendChild(serviceBriefBtn);
+            
+            briefTypes.forEach(briefType => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn rounded-xl py-3 px-4 text-left transition-all';
+                btn.style.cssText = 'background-color: #1a1a1a; border: 2px solid #2a2a2a;';
+                btn.onmouseover = function() { this.style.backgroundColor = '#2a2a2a'; };
+                btn.onmouseout = function() { this.style.backgroundColor = '#1a1a1a'; };
+                btn.innerHTML = `<span class="text-xl mr-2">${briefType.icon}</span><span>${briefType.name}</span>`;
+                btn.onclick = () => {
+                    selectedBriefType = briefType.id;
+                    addUserMessage(briefType.name);
+                    container.innerHTML = '';
+                    briefStep = 0;
+                    answers['brief-type'] = briefType.id;
+                    saveProgress();
+                    setTimeout(() => showBriefQuestions(), 500);
+                };
+                container.appendChild(btn);
+            });
+            
+            // Add cancel button
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'w-full mt-3 text-white font-bold py-3 px-6 rounded-xl transition-all';
+            cancelBtn.style.cssText = 'background-color: #2a2a2a; border: 2px solid #3a3a3a;';
+            cancelBtn.onmouseover = function() { this.style.backgroundColor = '#3a3a3a'; };
+            cancelBtn.onmouseout = function() { this.style.backgroundColor = '#2a2a2a'; };
+            cancelBtn.innerHTML = '❌ Отменить и вернуться на главную';
+            cancelBtn.onclick = () => {
+                if (confirm('Вы уверены, что хотите отменить бриф и вернуться на главную?')) {
+                    mode = 'onboarding';
+                    selectedBriefType = null;
+                    briefStep = 0;
+                    Object.keys(answers).forEach(key => {
+                        if (key.startsWith('brief-') || briefTypes.some(bt => answers[key] === bt.id)) {
+                            delete answers[key];
+                        }
+                    });
+                    const container = document.getElementById('chat-container');
+                    container.innerHTML = '';
+                    saveProgress();
+                    showLoadingScreen();
+                }
+            };
+            container.appendChild(cancelBtn);
+        }
+
+        function showStudioServiceCategorySelection() {
+            addBotMessage('🎯 **Выберите категорию услуги:**\n\nКакая категория услуг вас интересует?');
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            studioServices.categories.forEach(category => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn rounded-xl py-3 px-4 text-left transition-all';
+                btn.style.cssText = 'background-color: #1a1a1a; border: 2px solid #2a2a2a;';
+                btn.onmouseover = function() { this.style.backgroundColor = '#2a2a2a'; };
+                btn.onmouseout = function() { this.style.backgroundColor = '#1a1a1a'; };
+                btn.innerHTML = `<span class="font-bold">${category.nameRu}</span><br><span class="text-xs text-gray-400">${category.name}</span>`;
+                btn.onclick = () => {
+                    selectedServiceCategory = category.id;
+                    addUserMessage(category.nameRu);
+                    container.innerHTML = '';
+                    answers['service-category'] = category.id;
+                    saveProgress();
+                    setTimeout(() => showStudioServiceSelection(), 500);
+                };
+                container.appendChild(btn);
+            });
+            
+            // Add cancel button
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'w-full mt-3 text-white font-bold py-3 px-6 rounded-xl transition-all';
+            cancelBtn.style.cssText = 'background-color: #2a2a2a; border: 2px solid #3a3a3a;';
+            cancelBtn.onmouseover = function() { this.style.backgroundColor = '#3a3a3a'; };
+            cancelBtn.onmouseout = function() { this.style.backgroundColor = '#2a2a2a'; };
+            cancelBtn.innerHTML = '❌ Отменить';
+            cancelBtn.onclick = () => {
+                if (confirm('Вы уверены, что хотите отменить?')) {
+                    selectedServiceCategory = null;
+                    selectedService = null;
+                    showBriefTypeSelection();
+                }
+            };
+            container.appendChild(cancelBtn);
+        }
+
+        function showStudioServiceSelection() {
+            const category = studioServices.categories.find(c => c.id === selectedServiceCategory);
+            if (!category) {
+                showStudioServiceCategorySelection();
+                return;
+            }
+            
+            addBotMessage(`📋 **Выберите услугу из категории "${category.nameRu}":**\n\nКакую конкретную услугу вы хотите заказать?`);
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            category.services.forEach(service => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn rounded-xl py-3 px-4 text-left transition-all';
+                btn.style.cssText = 'background-color: #1a1a1a; border: 2px solid #2a2a2a;';
+                btn.onmouseover = function() { this.style.backgroundColor = '#2a2a2a'; };
+                btn.onmouseout = function() { this.style.backgroundColor = '#1a1a1a'; };
+                btn.innerHTML = `<span>${service.name}</span>`;
+                btn.onclick = () => {
+                    selectedService = service.id;
+                    addUserMessage(service.name);
+                    container.innerHTML = '';
+                    answers['service-id'] = service.id;
+                    answers['service-name'] = service.name;
+                    briefStep = 0;
+                    saveProgress();
+                    setTimeout(() => showServiceBriefQuestions(), 500);
+                };
+                container.appendChild(btn);
+            });
+            
+            // Add back button
+            const backBtn = document.createElement('button');
+            backBtn.className = 'w-full mt-3 text-white font-bold py-3 px-6 rounded-xl transition-all';
+            backBtn.style.cssText = 'background-color: #2a2a2a; border: 2px solid #3a3a3a;';
+            backBtn.onmouseover = function() { this.style.backgroundColor = '#3a3a3a'; };
+            backBtn.onmouseout = function() { this.style.backgroundColor = '#2a2a2a'; };
+            backBtn.innerHTML = '← Назад к категориям';
+            backBtn.onclick = () => {
+                selectedServiceCategory = null;
+                showStudioServiceCategorySelection();
+            };
+            container.appendChild(backBtn);
+        }
+
+        function showServiceBriefQuestions() {
+            const questions = generateServiceBriefQuestions(selectedService, selectedServiceCategory);
+            
+            if (!questions || questions.length === 0) {
+                addBotMessage('❌ Ошибка: не удалось загрузить вопросы для этой услуги.');
+                setTimeout(() => showStudioServiceSelection(), 1000);
+                return;
+            }
+            
+            if (briefStep >= questions.length) {
+                // All questions completed
+                addBotMessage('✅ Отлично! Бриф заполнен. Переходим к просмотру ответов.');
+                setTimeout(() => showServiceBriefReview(), 1000);
+                return;
+            }
+
+            const question = questions[briefStep];
+            
+            // Check condition
+            if (question.condition) {
+                const conditionValue = answers[question.condition.key];
+                if (conditionValue !== question.condition.value) {
+                    briefStep++;
+                    showServiceBriefQuestions();
+                    return;
+                }
+            }
+
+            addBotMessage(question.message);
+
+            if (question.type === 'text') {
+                showBriefTextInput(question);
+            } else if (question.type === 'single') {
+                showBriefSingleOptions(question);
+            } else if (question.type === 'multi') {
+                showBriefMultiOptions(question);
+            } else if (question.type === 'single-with-text') {
+                showBriefSingleOptionsWithText(question);
+            }
+        }
+
+        function showServiceBriefReview() {
+            const category = studioServices.categories.find(c => c.id === selectedServiceCategory);
+            const service = category?.services.find(s => s.id === selectedService);
+            const serviceName = service?.name || answers['service-name'] || 'Услуга';
+            
+            addBotMessage(`📋 **Проверьте ваш бриф для услуги: ${serviceName}**\n\nПожалуйста, проверьте все ответы перед отправкой.`);
+            
+            const container = document.getElementById('chat-container');
+            const reviewDiv = document.createElement('div');
+            reviewDiv.className = 'chat-message flex items-start gap-3';
+            reviewDiv.innerHTML = `
+                <div class="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden flex items-center justify-center" style="background-color: #FFB800;">
+                    <img src="https://res.cloudinary.com/glide/image/fetch/f_auto,h_150,c_limit/https%3A%2F%2Ffirebasestorage.googleapis.com%2Fv0%2Fb%2Fglide-prod.appspot.com%2Fo%2Ficon-images%252Fanonymous-81e39d34-125e-4b02-8b6f-ca55bd762f88.svg%3Falt%3Dmedia%26token%3D0284c297-469e-49e6-b863-704868b845e2" alt="Bot" class="w-full h-full object-cover">
+                </div>
+                <div class="flex-1 rounded-2xl rounded-tl-none px-4 py-3" style="background-color: #1a1a1a;">
+                    <h3 class="font-bold mb-3" style="color: #FFB800;">Ваши ответы:</h3>
+                    <div id="service-brief-review-content" class="space-y-2 text-sm">
+                        <!-- Review content will be inserted here -->
+                    </div>
+                </div>
+            `;
+            container.appendChild(reviewDiv);
+            scrollToBottom();
+            
+            generateServiceBriefReviewContent();
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = `
+                <button onclick="confirmServiceBriefAndSend()" class="w-full text-white font-bold py-3 px-6 rounded-xl transition-all" style="background-color: #FFB800; color: #000000;" onmouseover="this.style.backgroundColor='#FFA000'" onmouseout="this.style.backgroundColor='#FFB800'">
+                    ✅ Подтвердить и отправить
+                </button>
+                <button onclick="editServiceBrief()" class="w-full mt-3 text-white font-bold py-3 px-6 rounded-xl transition-all" style="background-color: #FF9500;" onmouseover="this.style.backgroundColor='#FF8800'" onmouseout="this.style.backgroundColor='#FF9500'">
+                    ✏️ Редактировать ответы
+                </button>
+            `;
+        }
+
+        function generateServiceBriefReviewContent() {
+            const reviewContent = document.getElementById('service-brief-review-content');
+            if (!reviewContent) return;
+            
+            reviewContent.innerHTML = '';
+            
+            const questions = generateServiceBriefQuestions(selectedService, selectedServiceCategory);
+            if (!questions) return;
+            
+            questions.forEach(q => {
+                if (answers[q.key] || (multiSelectGroups[q.key] && multiSelectGroups[q.key].length > 0)) {
+                    const answerDiv = document.createElement('div');
+                    answerDiv.className = 'mb-3 pb-3 border-b';
+                    answerDiv.style.borderColor = '#2a2a2a';
+                    
+                    let displayValue = '';
+                    if (Array.isArray(answers[q.key]) || (multiSelectGroups[q.key] && multiSelectGroups[q.key].length > 0)) {
+                        const values = answers[q.key] || multiSelectGroups[q.key];
+                        if (q.options) {
+                            displayValue = q.options
+                                .filter(opt => values.includes(opt.value))
+                                .map(opt => opt.text)
+                                .join(', ');
+                        } else {
+                            displayValue = values.join(', ');
+                        }
+                    } else {
+                        displayValue = answers[q.key] || 'Не указано';
+                    }
+                    
+                    answerDiv.innerHTML = `
+                        <div class="font-semibold mb-1" style="color: #FFB800;">${q.message.split('**')[1] || q.key}</div>
+                        <div style="color: #ffffff;">${displayValue}</div>
+                    `;
+                    reviewContent.appendChild(answerDiv);
+                }
+            });
+        }
+
+        function confirmServiceBriefAndSend() {
+            sendServiceBriefToTelegram();
+            addBotMessage('✅ Спасибо! Ваш бриф отправлен. Мы свяжемся с вами в ближайшее время.');
+            
+            setTimeout(() => {
+                mode = 'onboarding';
+                selectedBriefType = null;
+                selectedServiceCategory = null;
+                selectedService = null;
+                briefStep = 0;
+                Object.keys(answers).forEach(key => {
+                    if (key.startsWith('service-') || key.startsWith('brief-')) {
+                        delete answers[key];
+                    }
+                });
+                const container = document.getElementById('chat-container');
+                container.innerHTML = '';
+                saveProgress();
+                showLoadingScreen();
+            }, 2000);
+        }
+
+        function editServiceBrief() {
+            briefStep = 0;
+            const container = document.getElementById('chat-container');
+            container.innerHTML = '';
+            showServiceBriefQuestions();
+        }
+
+        async function sendServiceBriefToTelegram() {
+            if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
+                console.warn('Telegram bot не настроен.');
+                return;
+            }
+            
+            const category = studioServices.categories.find(c => c.id === selectedServiceCategory);
+            const service = category?.services.find(s => s.id === selectedService);
+            const serviceName = service?.name || answers['service-name'] || 'Услуга';
+            const categoryName = category?.nameRu || 'Категория';
+            
+            const questions = generateServiceBriefQuestions(selectedService, selectedServiceCategory);
+            
+            let message = `🎯 *Новый бриф по услуге студии*\n\n`;
+            message += `📋 *Услуга:* ${categoryName} - ${serviceName}\n\n`;
+            message += `👤 *Контактная информация:*\n`;
+            message += `Имя: ${answers['user-name'] || 'Не указано'}\n`;
+            message += `Должность: ${answers['user-position'] || 'Не указано'}\n`;
+            message += `Email: ${answers['user-email'] || 'Не указано'}\n`;
+            message += `Telegram: ${answers['user-telegram'] || 'Не указано'}\n`;
+            if (answers['user-website']) {
+                message += `Сайт: ${answers['user-website']}\n`;
+            }
+            message += `\n📝 *Ответы на вопросы:*\n\n`;
+            
+            if (questions) {
+                questions.forEach(q => {
+                    if (answers[q.key] || (multiSelectGroups[q.key] && multiSelectGroups[q.key].length > 0)) {
+                        let value = '';
+                        if (Array.isArray(answers[q.key]) || (multiSelectGroups[q.key] && multiSelectGroups[q.key].length > 0)) {
+                            const values = answers[q.key] || multiSelectGroups[q.key];
+                            if (q.options) {
+                                value = q.options
+                                    .filter(opt => values.includes(opt.value))
+                                    .map(opt => opt.text)
+                                    .join(', ');
+                            } else {
+                                value = values.join(', ');
+                            }
+                        } else {
+                            value = answers[q.key] || 'Не указано';
+                        }
+                        
+                        const questionTitle = q.message.split('**')[1] || q.key;
+                        message += `*${questionTitle}:* ${value}\n`;
+                    }
+                });
+            }
+            
+            message += `\n📅 ${new Date().toLocaleString('ru-RU')}`;
+            
+            try {
+                const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
+                await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: TELEGRAM_CHAT_ID,
+                        text: message,
+                        parse_mode: 'Markdown'
+                    })
+                });
+            } catch (error) {
+                console.error('Ошибка отправки в Telegram:', error);
+            }
+        }
+
+        function showBriefQuestions() {
+            // Handle studio service briefs
+            if (selectedBriefType === 'studio-service') {
+                if (!selectedServiceCategory) {
+                    showStudioServiceCategorySelection();
+                    return;
+                }
+                if (!selectedService) {
+                    showStudioServiceSelection();
+                    return;
+                }
+                showServiceBriefQuestions();
+                return;
+            }
+            
+            if (!briefQuestions[selectedBriefType]) {
+                addBotMessage('❌ Извините, бриф для этого типа проекта еще не готов. Пожалуйста, выберите другой тип.');
+                setTimeout(() => showBriefTypeSelection(), 1000);
+                return;
+            }
+
+            const questions = briefQuestions[selectedBriefType];
+            
+            if (briefStep >= questions.length) {
+                // All questions completed
+                addBotMessage('✅ Отлично! Бриф заполнен. Переходим к просмотру ответов.');
+                setTimeout(() => showBriefReview(), 1000);
+                return;
+            }
+
+            const question = questions[briefStep];
+            
+            // Check condition
+            if (question.condition) {
+                const conditionValue = answers[question.condition.key];
+                if (conditionValue !== question.condition.value) {
+                    briefStep++;
+                    showBriefQuestions();
+                    return;
+                }
+            }
+
+            addBotMessage(question.message);
+
+            if (question.type === 'text') {
+                showBriefTextInput(question);
+            } else if (question.type === 'single') {
+                showBriefSingleOptions(question);
+            } else if (question.type === 'multi') {
+                showBriefMultiOptions(question);
+            } else if (question.type === 'single-with-text') {
+                // Special type: single choice with option to enter custom text
+                showBriefSingleOptionsWithText(question);
+            }
+        }
+        
+        function showBriefSingleOptionsWithText(question) {
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            question.options.forEach(option => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn rounded-xl py-3 px-4 text-left transition-all';
+                btn.style.cssText = 'background-color: #1a1a1a; border: 2px solid #2a2a2a;';
+                btn.onmouseover = function() { this.style.backgroundColor = '#2a2a2a'; };
+                btn.onmouseout = function() { this.style.backgroundColor = '#1a1a1a'; };
+                btn.textContent = option.text;
+                btn.onclick = () => {
+                    if (option.value === 'other' || option.value === 'custom') {
+                        // Show text input for custom option
+                        container.innerHTML = '';
+                        const input = document.getElementById('user-input');
+                        input.placeholder = question.customPlaceholder || 'Опишите подробнее...';
+                        input.value = answers[question.key + '_custom'] || '';
+                        input.focus();
+                        input.dataset.questionKey = question.key + '_custom';
+                        input.dataset.validation = '';
+                        
+                        const continueBtn = document.createElement('button');
+                        continueBtn.className = 'w-full mt-3 text-black font-bold py-3 px-6 rounded-xl transition-all';
+                        continueBtn.style.cssText = 'background-color: #FFB800; color: #000000;';
+                        continueBtn.onmouseover = function() { this.style.backgroundColor = '#FFA000'; };
+                        continueBtn.onmouseout = function() { this.style.backgroundColor = '#FFB800'; };
+                        continueBtn.textContent = 'Продолжить';
+                        continueBtn.onclick = () => {
+                            const text = input.value.trim();
+                            if (text) {
+                                answers[question.key] = option.value;
+                                answers[question.key + '_custom'] = text;
+                                addUserMessage(text);
+                                saveProgress();
+                                briefStep++;
+                                container.innerHTML = '';
+                                setTimeout(() => showBriefQuestions(), 500);
+                            }
+                        };
+                        container.appendChild(continueBtn);
+                    } else {
+                        container.querySelectorAll('.option-btn').forEach(b => {
+                            b.classList.remove('selected');
+                        });
+                        btn.classList.add('selected');
+                        btn.style.cssText = 'background-color: #30D158; border: 2px solid #30D158; color: white;';
+                        
+                        addUserMessage(option.text);
+                        answers[question.key] = option.value;
+                        saveProgress();
+                        
+                        briefStep++;
+                        container.innerHTML = '';
+                        setTimeout(() => showBriefQuestions(), 500);
+                    }
+                };
+                container.appendChild(btn);
+            });
+            
+            // Add cancel button
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'w-full mt-3 text-white font-bold py-2 px-4 rounded-xl transition-all text-sm';
+            cancelBtn.style.cssText = 'background-color: #2a2a2a; border: 1px solid #3a3a3a;';
+            cancelBtn.onmouseover = function() { this.style.backgroundColor = '#3a3a3a'; };
+            cancelBtn.onmouseout = function() { this.style.backgroundColor = '#2a2a2a'; };
+            cancelBtn.innerHTML = '❌ Отменить бриф';
+            cancelBtn.onclick = () => {
+                if (confirm('Вы уверены, что хотите отменить бриф и вернуться на главную?')) {
+                    mode = 'onboarding';
+                    selectedBriefType = null;
+                    briefStep = 0;
+                    Object.keys(answers).forEach(key => {
+                        if (key.startsWith('brief-') || briefTypes.some(bt => answers[key] === bt.id)) {
+                            delete answers[key];
+                        }
+                    });
+                    const container = document.getElementById('chat-container');
+                    container.innerHTML = '';
+                    saveProgress();
+                    showLoadingScreen();
+                }
+            };
+            container.appendChild(cancelBtn);
+        }
+
+        function showBriefTextInput(question) {
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            const input = document.getElementById('user-input');
+            input.placeholder = question.placeholder || 'Введите ваш ответ...';
+            input.value = answers[question.key] || '';
+            input.focus();
+            
+            input.dataset.questionKey = question.key;
+            input.dataset.validation = question.validation || '';
+            
+            // Add cancel button
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'w-full mt-3 text-white font-bold py-2 px-4 rounded-xl transition-all text-sm';
+            cancelBtn.style.cssText = 'background-color: #2a2a2a; border: 1px solid #3a3a3a;';
+            cancelBtn.onmouseover = function() { this.style.backgroundColor = '#3a3a3a'; };
+            cancelBtn.onmouseout = function() { this.style.backgroundColor = '#2a2a2a'; };
+            cancelBtn.innerHTML = '❌ Отменить бриф';
+            cancelBtn.onclick = () => {
+                if (confirm('Вы уверены, что хотите отменить бриф и вернуться на главную?')) {
+                    mode = 'onboarding';
+                    selectedBriefType = null;
+                    briefStep = 0;
+                    Object.keys(answers).forEach(key => {
+                        if (key.startsWith('brief-') || briefTypes.some(bt => answers[key] === bt.id)) {
+                            delete answers[key];
+                        }
+                    });
+                    const container = document.getElementById('chat-container');
+                    container.innerHTML = '';
+                    saveProgress();
+                    showLoadingScreen();
+                }
+            };
+            container.appendChild(cancelBtn);
+        }
+
+        function showBriefSingleOptions(question) {
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            question.options.forEach(option => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn rounded-xl py-3 px-4 text-left transition-all';
+                btn.style.cssText = 'background-color: #1a1a1a; border: 2px solid #2a2a2a;';
+                btn.onmouseover = function() { this.style.backgroundColor = '#2a2a2a'; };
+                btn.onmouseout = function() { this.style.backgroundColor = '#1a1a1a'; };
+                btn.textContent = option.text;
+                btn.onclick = () => {
+                    container.querySelectorAll('.option-btn').forEach(b => {
+                        b.classList.remove('selected');
+                    });
+                    btn.classList.add('selected');
+                    btn.style.cssText = 'background-color: #30D158; border: 2px solid #30D158; color: white;';
+                    
+                    addUserMessage(option.text);
+                    answers[question.key] = option.value;
+                    saveProgress();
+                    
+                    briefStep++;
+                    container.innerHTML = '';
+                    setTimeout(() => showBriefQuestions(), 500);
+                };
+                container.appendChild(btn);
+            });
+            
+            // Add cancel button
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'w-full mt-3 text-white font-bold py-2 px-4 rounded-xl transition-all text-sm';
+            cancelBtn.style.cssText = 'background-color: #2a2a2a; border: 1px solid #3a3a3a;';
+            cancelBtn.onmouseover = function() { this.style.backgroundColor = '#3a3a3a'; };
+            cancelBtn.onmouseout = function() { this.style.backgroundColor = '#2a2a2a'; };
+            cancelBtn.innerHTML = '❌ Отменить бриф';
+            cancelBtn.onclick = () => {
+                if (confirm('Вы уверены, что хотите отменить бриф и вернуться на главную?')) {
+                    mode = 'onboarding';
+                    selectedBriefType = null;
+                    briefStep = 0;
+                    Object.keys(answers).forEach(key => {
+                        if (key.startsWith('brief-') || briefTypes.some(bt => answers[key] === bt.id)) {
+                            delete answers[key];
+                        }
+                    });
+                    const container = document.getElementById('chat-container');
+                    container.innerHTML = '';
+                    saveProgress();
+                    showLoadingScreen();
+                }
+            };
+            container.appendChild(cancelBtn);
+        }
+
+        function showBriefMultiOptions(question) {
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            if (!multiSelectGroups[question.key]) {
+                multiSelectGroups[question.key] = [];
+            }
+            
+            question.options.forEach(option => {
+                const btn = document.createElement('button');
+                const isSelected = multiSelectGroups[question.key].includes(option.value);
+                btn.className = `option-btn rounded-xl py-3 px-4 text-left transition-all ${isSelected ? 'multi-selected' : ''}`;
+                if (!isSelected) {
+                    btn.style.cssText = 'background-color: #1a1a1a; border: 2px solid #2a2a2a;';
+                    btn.onmouseover = function() { this.style.backgroundColor = '#2a2a2a'; };
+                    btn.onmouseout = function() { this.style.backgroundColor = '#1a1a1a'; };
+                } else {
+                    btn.style.cssText = 'background-color: #30D158; border: 2px solid #30D158; color: white;';
+                }
+                btn.textContent = option.text;
+                btn.onclick = () => {
+                    const index = multiSelectGroups[question.key].indexOf(option.value);
+                    if (index > -1) {
+                        multiSelectGroups[question.key].splice(index, 1);
+                        btn.classList.remove('multi-selected');
+                        btn.style.cssText = 'background-color: #1a1a1a; border: 2px solid #2a2a2a;';
+                    } else {
+                        multiSelectGroups[question.key].push(option.value);
+                        btn.classList.add('multi-selected');
+                        btn.style.cssText = 'background-color: #30D158; border: 2px solid #30D158; color: white;';
+                    }
+                    answers[question.key] = multiSelectGroups[question.key];
+                    saveProgress();
+                };
+                container.appendChild(btn);
+            });
+            
+            const continueBtn = document.createElement('button');
+            continueBtn.className = 'w-full mt-3 text-black font-bold py-3 px-6 rounded-xl transition-all';
+            continueBtn.style.cssText = 'background-color: #FFB800; color: #000000;';
+            continueBtn.onmouseover = function() { this.style.backgroundColor = '#FFA000'; };
+            continueBtn.onmouseout = function() { this.style.backgroundColor = '#FFB800'; };
+            continueBtn.textContent = 'Продолжить';
+            continueBtn.onclick = () => {
+                const selectedTexts = question.options
+                    .filter(opt => multiSelectGroups[question.key].includes(opt.value))
+                    .map(opt => opt.text)
+                    .join(', ');
+                addUserMessage(selectedTexts || 'Пропустить');
+                briefStep++;
+                container.innerHTML = '';
+                setTimeout(() => showBriefQuestions(), 500);
+            };
+            container.appendChild(continueBtn);
+            
+            // Add cancel button
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'w-full mt-2 text-white font-bold py-2 px-4 rounded-xl transition-all text-sm';
+            cancelBtn.style.cssText = 'background-color: #2a2a2a; border: 1px solid #3a3a3a;';
+            cancelBtn.onmouseover = function() { this.style.backgroundColor = '#3a3a3a'; };
+            cancelBtn.onmouseout = function() { this.style.backgroundColor = '#2a2a2a'; };
+            cancelBtn.innerHTML = '❌ Отменить бриф';
+            cancelBtn.onclick = () => {
+                if (confirm('Вы уверены, что хотите отменить бриф и вернуться на главную?')) {
+                    mode = 'onboarding';
+                    selectedBriefType = null;
+                    briefStep = 0;
+                    Object.keys(answers).forEach(key => {
+                        if (key.startsWith('brief-') || briefTypes.some(bt => answers[key] === bt.id)) {
+                            delete answers[key];
+                        }
+                    });
+                    const container = document.getElementById('chat-container');
+                    container.innerHTML = '';
+                    saveProgress();
+                    showLoadingScreen();
+                }
+            };
+            container.appendChild(cancelBtn);
+        }
+
+        function showBriefReview() {
+            const container = document.getElementById('chat-container');
+            const reviewDiv = document.createElement('div');
+            reviewDiv.className = 'chat-message flex items-start gap-3';
+            reviewDiv.innerHTML = `
+                <div class="flex-shrink-0 w-10 h-10 rounded-full overflow-hidden flex items-center justify-center" style="background-color: #FFB800;">
+                    <img src="https://res.cloudinary.com/glide/image/fetch/f_auto,h_150,c_limit/https%3A%2F%2Ffirebasestorage.googleapis.com%2Fv0%2Fb%2Fglide-prod.appspot.com%2Fo%2Ficon-images%252Fanonymous-81e39d34-125e-4b02-8b6f-ca55bd762f88.svg%3Falt%3Dmedia%26token%3D0284c297-469e-49e6-b863-704868b845e2" alt="Bot" class="w-full h-full object-cover">
+                </div>
+                <div class="flex-1 rounded-2xl rounded-tl-none px-4 py-3" style="background-color: #1a1a1a;">
+                    <h3 class="font-bold mb-3" style="color: #FFB800;">Ваши ответы:</h3>
+                    <div id="brief-review-content" class="space-y-2 text-sm">
+                        <!-- Review content will be inserted here -->
+                    </div>
+                </div>
+            `;
+            container.appendChild(reviewDiv);
+            scrollToBottom();
+            
+            generateBriefReviewContent();
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = `
+                <button onclick="confirmBriefAndSend()" class="w-full text-white font-bold py-3 px-6 rounded-xl transition-all" style="background-color: #FFB800; color: #000000;" onmouseover="this.style.backgroundColor='#FFA000'" onmouseout="this.style.backgroundColor='#FFB800'">
+                    ✅ Подтвердить и отправить
+                </button>
+            `;
+        }
+
+        function generateBriefReviewContent() {
+            const reviewContent = document.getElementById('brief-review-content');
+            reviewContent.innerHTML = '';
+            
+            const questions = briefQuestions[selectedBriefType];
+            if (!questions) return;
+            
+            questions.forEach(q => {
+                if (answers[q.key] || (multiSelectGroups[q.key] && multiSelectGroups[q.key].length > 0)) {
+                    const answerDiv = document.createElement('div');
+                    answerDiv.className = 'mb-2 pb-2 border-b';
+                    answerDiv.style.borderColor = '#2a2a2a';
+                    
+                    let displayValue = '';
+                    if (Array.isArray(answers[q.key]) || (multiSelectGroups[q.key] && multiSelectGroups[q.key].length > 0)) {
+                        const values = answers[q.key] || multiSelectGroups[q.key];
+                        displayValue = q.options
+                            ? q.options.filter(opt => values.includes(opt.value)).map(opt => opt.text).join(', ')
+                            : values.join(', ');
+                    } else {
+                        displayValue = answers[q.key] || 'Не указано';
+                    }
+                    
+                    answerDiv.innerHTML = `
+                        <div class="font-semibold mb-1" style="color: #FFB800;">${q.message.split('\n')[0].replace(/\*\*/g, '').replace(/📝|📄|🎯|👥|📋|🎨|⏰|💰|📞|🏢|📐|📦|💡|🔍|🌐|🎬|⚙️|🔒|🧪|💬|📐|📜|👨‍⚕️|💉|📸|💬|🔗|🧠|📱|😊|🎭|🖼️/g, '').trim()}</div>
+                        <div style="color: #ffffff;">${displayValue}</div>
+                    `;
+                    reviewContent.appendChild(answerDiv);
+                }
+            });
+        }
+
+        async function confirmBriefAndSend() {
+            await sendBriefToTelegram();
+            showBriefCompletion();
+        }
+
+        function showBriefCompletion() {
+            addBotMessage('🎉 Спасибо за заполнение брифа! Ваши ответы отправлены в Telegram.');
+            const container = document.getElementById('options-container');
+            container.innerHTML = `
+                <button onclick="location.reload()" class="w-full text-white font-bold py-3 px-6 rounded-xl transition-all" style="background-color: #FFB800; color: #000000;" onmouseover="this.style.backgroundColor='#FFA000'" onmouseout="this.style.backgroundColor='#FFB800'">
+                    🏠 Вернуться на главную
+                </button>
+            `;
+        }
+
+        async function sendBriefToTelegram() {
+            if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
+                console.warn('Telegram bot не настроен. Пропускаем отправку.');
+                return;
+            }
+            
+            const briefTypeName = briefTypes.find(bt => bt.id === selectedBriefType)?.name || selectedBriefType;
+            
+            let message = `📋 *Новый бриф: ${briefTypeName}*\n\n`;
+            
+            const questions = briefQuestions[selectedBriefType];
+            if (questions) {
+                questions.forEach(q => {
+                    if (answers[q.key] || (multiSelectGroups[q.key] && multiSelectGroups[q.key].length > 0)) {
+                        let value = '';
+                        if (Array.isArray(answers[q.key]) || (multiSelectGroups[q.key] && multiSelectGroups[q.key].length > 0)) {
+                            const values = answers[q.key] || multiSelectGroups[q.key];
+                            value = q.options
+                                ? q.options.filter(opt => values.includes(opt.value)).map(opt => opt.text).join(', ')
+                                : values.join(', ');
+                        } else {
+                            value = answers[q.key] || 'Не указано';
+                        }
+                        
+                        if (value && value !== 'Не указано') {
+                            const questionText = q.message.split('\n')[0].replace(/\*\*/g, '').trim();
+                            message += `*${questionText}:* ${value}\n`;
+                        }
+                    }
+                });
+            }
+            
+            message += `\n📅 ${new Date().toLocaleString('ru-RU')}`;
+            
+            try {
+                const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
+                await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: TELEGRAM_CHAT_ID,
+                        text: message,
+                        parse_mode: 'Markdown'
+                    })
+                });
+            } catch (error) {
+                console.error('Ошибка отправки брифа в Telegram:', error);
+            }
+        }
+
+        function restart() {
+            if (confirm('Вы уверены, что хотите начать заново? Все ответы будут удалены.')) {
+                localStorage.removeItem('onboarding-progress');
+                currentStep = 0;
+                currentCategoryIndex = 0;
+                mode = 'onboarding';
+                selectedBriefType = null;
+                briefStep = 0;
+                Object.keys(answers).forEach(key => delete answers[key]);
+                Object.keys(multiSelectGroups).forEach(key => delete multiSelectGroups[key]);
+                Object.keys(selectedItems).forEach(key => delete selectedItems[key]);
+                selectedCategories.length = 0;
+                const container = document.getElementById('chat-container');
+                container.innerHTML = '';
+                const optionsContainer = document.getElementById('options-container');
+                optionsContainer.innerHTML = '';
+                showLoadingScreen();
+                updateProgress();
+            }
+        }
+    </script>
+</body>
+</html>

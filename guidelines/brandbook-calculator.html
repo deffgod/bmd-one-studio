@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор услуг | BMD Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        .cart-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #FFB800;
+            color: #000;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-black to-gray-900 backdrop-blur-sm text-white min-h-screen" x-data="calculator()" x-init="init()">
+    <!-- Header -->
+    <header class="bg-black backdrop-blur-sm border-b border-black sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center bg-transparent">
+                        <img src="https://res.cloudinary.com/glide/image/fetch/f_auto,h_150,c_limit/https%3A%2F%2Ffirebasestorage.googleapis.com%2Fv0%2Fb%2Fglide-prod.appspot.com%2Fo%2Ficon-images%252Fanonymous-bababa7b-6ba5-4f52-b10a-003d8ef2d60b.png%3Falt%3Dmedia%26token%3D16b5066e-beff-4c7d-98ad-a23b47fba169" alt="BMD Studio" class="w-full h-full object-cover">
+                    </div>
+                    <h1 class="text-xl font-bold text-yellow-400">BMD Studio</h1>
+                </div>
+                <div class="flex items-center gap-4">
+                    <select 
+                        x-model="currency" 
+                        @change="updateCurrency()"
+                        class="bg-gray-800 text-white border border-gray-700 rounded-lg px-3 py-1 text-sm"
+                    >
+                        <option value="EUR">EUR</option>
+                        <option value="USD">USD</option>
+                        <option value="RUB">RUB</option>
+                    </select>
+                    <button @click="showCart = !showCart" class="relative">
+                        <svg class="w-6 h-6 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                        </svg>
+                        <span x-show="cart.length > 0" class="cart-badge" x-text="cart.length"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Categories -->
+    <div class="bg-gray-900 border-b border-gray-800 sticky top-16 z-40 overflow-x-auto">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex gap-2">
+                <button 
+                    @click="selectedCategory = 'all'"
+                    :class="selectedCategory === 'all' ? 'bg-yellow-400 text-black' : 'bg-gray-800 text-gray-300'"
+                    class="px-4 py-2 rounded-lg font-medium whitespace-nowrap transition-all"
+                >
+                    Все услуги
+                </button>
+                <template x-for="category in categories" :key="category.id">
+                    <button 
+                        @click="selectedCategory = category.id"
+                        :class="selectedCategory === category.id ? 'bg-yellow-400 text-black' : 'bg-gray-800 text-gray-300'"
+                        class="px-4 py-2 rounded-lg font-medium whitespace-nowrap transition-all"
+                        x-text="category.name"
+                    ></button>
+                </template>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-6">
+        <div class="mb-6">
+            <h2 class="text-2xl font-bold mb-2">Калькулятор стоимости брендбука и айдентики</h2>
+            <p class="text-gray-400">Выберите необходимые услуги и компоненты. Цены указаны в средних европейских тарифах.</p>
+        </div>
+
+        <!-- Services Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <template x-for="service in filteredServices" :key="service.id">
+                <div class="bg-black rounded-xl p-4 border border-gray-800 hover:border-yellow-400 transition-all fade-in flex flex-col h-full">
+                    <div class="mb-3 flex-1 flex flex-col">
+                        <div class="w-full h-32 bg-gradient-to-br from-yellow-400/20 to-yellow-600/20 rounded-lg mb-3 flex items-center justify-center overflow-hidden flex-shrink-0">
+                            <template x-if="service.example && service.image">
+                                <img :src="service.image" :alt="service.name" class="w-full h-full object-cover">
+                            </template>
+                            <template x-if="!service.example || !service.image">
+                                <span class="text-4xl" x-text="service.icon"></span>
+                            </template>
+                        </div>
+                        <h3 class="font-bold text-lg mb-1 flex-shrink-0" x-text="service.name"></h3>
+                        <p class="text-sm text-gray-400 mb-3 flex-shrink-0" x-text="service.description"></p>
+                        <template x-if="!service.example">
+                            <div class="flex items-center justify-between mb-3 flex-shrink-0">
+                                <div>
+                                    <span class="text-2xl font-bold text-yellow-400" x-text="formatPrice(getPriceInCurrency(service.price))"></span>
+                                    <span class="text-sm text-gray-400 ml-1" x-text="currency"></span>
+                                </div>
+                            </div>
+                        </template>
+                        <template x-if="service.example">
+                            <div class="flex items-center justify-between mb-3 flex-shrink-0">
+                                <div>
+                                    <span class="text-sm font-semibold text-yellow-400">Пример брендбука</span>
+                                </div>
+                            </div>
+                        </template>
+                        <div x-show="service.includes" class="text-xs text-gray-500 mb-3 flex-1 min-h-0">
+                            <p class="font-semibold mb-1">Включает:</p>
+                            <ul class="list-disc list-inside space-y-1">
+                                <template x-for="item in service.includes" :key="item">
+                                    <li x-text="item"></li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="mt-auto flex-shrink-0">
+                        <template x-if="!service.example">
+                            <button 
+                                @click="toggleService(service)"
+                                :class="isInCart(service.id) ? 'bg-green-600 hover:bg-green-700' : 'bg-yellow-400 hover:bg-yellow-500 text-black'"
+                                class="w-full py-2 px-4 rounded-lg font-semibold transition-all"
+                                x-text="isInCart(service.id) ? 'В корзине ✓' : 'Добавить в корзину'"
+                            ></button>
+                        </template>
+                        <template x-if="service.example">
+                            <a 
+                                :href="service.link"
+                                target="_blank"
+                                class="w-full py-2 px-4 rounded-lg font-semibold transition-all bg-yellow-400 hover:bg-yellow-500 text-black text-center block"
+                            >
+                                👁️ Просмотреть брендбук
+                            </a>
+                        </template>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </main>
+
+    <!-- Cart Sidebar -->
+    <div 
+        x-show="showCart"
+        @click.away="showCart = false"
+        class="fixed inset-y-0 right-0 w-full md:w-96 bg-gray-900 border-l border-gray-800 z-50 transform transition-transform duration-300"
+        :class="showCart ? 'translate-x-0' : 'translate-x-full'"
+        style="top: 64px;"
+    >
+        <div class="h-full flex flex-col">
+            <!-- Cart Header -->
+            <div class="p-4 border-b border-gray-800 flex items-center justify-between">
+                <h3 class="text-xl font-bold text-yellow-400">Корзина</h3>
+                <button @click="showCart = false" class="text-gray-400 hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Cart Items -->
+            <div class="flex-1 overflow-y-auto p-4">
+                <template x-if="cart.length === 0">
+                    <div class="text-center text-gray-400 py-8">
+                        <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                        </svg>
+                        <p>Корзина пуста</p>
+                    </div>
+                </template>
+                <template x-for="item in cart" :key="item.id">
+                    <div class="bg-gray-800 rounded-lg p-3 mb-3 fade-in">
+                        <div class="flex items-start justify-between mb-2">
+                            <div class="flex-1">
+                                <h4 class="font-semibold mb-1" x-text="item.name"></h4>
+                                <p class="text-sm text-gray-400" x-text="item.description"></p>
+                            </div>
+                            <button 
+                                @click="removeFromCart(item.id)"
+                                class="text-red-400 hover:text-red-300 ml-2"
+                            >
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-yellow-400 font-bold" x-text="formatPrice(getPriceInCurrency(item.basePrice || item.price))"></span>
+                            <span class="text-gray-400 text-sm" x-text="currency"></span>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Cart Footer -->
+            <div class="p-4 border-t border-gray-800 bg-gray-800">
+                <div class="mb-4">
+                    <div class="flex justify-between mb-2">
+                        <span class="text-gray-400">Промежуточная сумма:</span>
+                        <span class="text-white font-semibold" x-text="formatPrice(getPriceInCurrency(subtotal))"></span>
+                    </div>
+                    <div class="flex justify-between mb-2">
+                        <span class="text-gray-400">НДС (20%):</span>
+                        <span class="text-white font-semibold" x-text="formatPrice(getPriceInCurrency(vat))"></span>
+                    </div>
+                    <div class="flex justify-between text-lg font-bold pt-2 border-t border-gray-700">
+                        <span>Итого:</span>
+                        <span class="text-yellow-400" x-text="formatPrice(getPriceInCurrency(total))"></span>
+                    </div>
+                    <template x-if="currency !== 'RUB'">
+                        <div class="text-xs text-gray-400 mt-1 text-right" x-text="'≈ ' + formatPrice(getPriceInCurrency(total, 'RUB')) + ' RUB'"></div>
+                    </template>
+                    <template x-if="currency !== 'USD'">
+                        <div class="text-xs text-gray-400 mt-1 text-right" x-text="'≈ ' + formatPrice(getPriceInCurrency(total, 'USD')) + ' USD'"></div>
+                    </template>
+                </div>
+                <button 
+                    @click="checkout()"
+                    :disabled="cart.length === 0"
+                    :class="cart.length === 0 ? 'bg-gray-700 cursor-not-allowed' : 'bg-yellow-400 hover:bg-yellow-500 text-black'"
+                    class="w-full py-3 px-4 rounded-lg font-bold transition-all"
+                >
+                    Оформить заказ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overlay -->
+    <div 
+        x-show="showCart"
+        @click="showCart = false"
+        class="fixed inset-0 bg-black bg-opacity-50 z-40"
+        style="top: 64px;"
+    ></div>
+
+    <script>
+        function calculator() {
+            return {
+                showCart: false,
+                selectedCategory: 'all',
+                currency: 'EUR',
+                exchangeRates: {
+                    EUR: { USD: 1.10, RUB: 100 },
+                    USD: { EUR: 0.91, RUB: 91 },
+                    RUB: { EUR: 0.01, USD: 0.011 }
+                },
+                basePrices: {},
+                
+                categories: [
+                    { id: 'core', name: 'Основные услуги' },
+                    { id: 'identity', name: 'Айдентика' },
+                    { id: 'additional', name: 'Дополнительно' },
+                    { id: 'digital', name: 'Цифровые решения' },
+                    { id: 'casino', name: 'Казино UIX' },
+                    { id: 'examples', name: 'Кейсы' }
+                    
+                ],
+
+                init() {
+                    // Сохраняем базовые цены в EUR
+                    this.services.forEach(service => {
+                        this.basePrices[service.id] = service.price;
+                    });
+                },
+
+                services: [
+                    // Основные услуги
+                    {
+                        id: 'brandbook',
+                        category: 'core',
+                        name: 'Брендбук',
+                        description: 'Полный брендбук с руководством по использованию',
+                        icon: '📚',
+                        price: 5000,
+                        includes: [
+                            'Логотип и его вариации',
+                            'Цветовая палитра',
+                            'Типографика',
+                            'Иконография',
+                            'Фотографии и иллюстрации',
+                            'Примеры применения',
+                            'Руководство по использованию (50+ страниц)'
+                        ]
+                    },
+                    {
+                        id: 'identity',
+                        category: 'identity',
+                        name: 'Айдентика',
+                        description: 'Комплексная разработка визуальной идентичности',
+                        icon: '🎨',
+                        price: 2500,
+                        includes: [
+                            'Разработка логотипа',
+                            'Фирменный стиль',
+                            'Цветовая палитра',
+                            'Типографика',
+                            'Базовые элементы'
+                        ]
+                    },
+                    {
+                        id: 'logobook',
+                        category: 'identity',
+                        name: 'Логобук',
+                        description: 'Детальное руководство по использованию логотипа',
+                        icon: '📖',
+                        price: 1500,
+                        includes: [
+                            'Все варианты логотипа',
+                            'Правила размещения',
+                            'Минимальные размеры',
+                            'Запрещенные варианты',
+                            'Цветовые схемы',
+                            'Примеры применения'
+                        ]
+                    },
+                    {
+                        id: 'logo-variations',
+                        category: 'identity',
+                        name: 'Вариации логотипа',
+                        description: 'Дополнительные варианты логотипа',
+                        icon: '🔄',
+                        price: 800,
+                        includes: [
+                            'Горизонтальный вариант',
+                            'Вертикальный вариант',
+                            'Иконка',
+                            'Монохромные версии',
+                            'Адаптивные варианты'
+                        ]
+                    },
+                    {
+                        id: 'color-palette',
+                        category: 'identity',
+                        name: 'Расширенная цветовая палитра',
+                        description: 'Дополнительные цветовые решения',
+                        icon: '🌈',
+                        price: 400,
+                        includes: [
+                            'Дополнительные цвета',
+                            'Градиенты',
+                            'Цветовые комбинации',
+                            'Примеры использования'
+                        ]
+                    },
+                    {
+                        id: 'typography',
+                        category: 'identity',
+                        name: 'Типографическая система',
+                        description: 'Полная система типографики',
+                        icon: '✍️',
+                        price: 600,
+                        includes: [
+                            'Основные шрифты',
+                            'Дополнительные шрифты',
+                            'Иерархия заголовков',
+                            'Примеры текстов',
+                            'Руководство по использованию'
+                        ]
+                    },
+                    {
+                        id: 'iconography',
+                        category: 'identity',
+                        name: 'Иконографическая система',
+                        description: 'Набор фирменных иконок',
+                        icon: '🔷',
+                        price: 1500,
+                        includes: [
+                            'Набор из 30+ иконок',
+                            'Стиль иконок',
+                            'Вариации (заливка/контур)',
+                            'Размеры и сетка',
+                            'Файлы SVG и PNG'
+                        ]
+                    },
+                    {
+                        id: 'patterns',
+                        category: 'identity',
+                        name: 'Паттерны и текстуры',
+                        description: 'Фирменные паттерны и текстуры',
+                        icon: '🔲',
+                        price: 800,
+                        includes: [
+                            'Базовые паттерны',
+                            'Текстуры',
+                            'Геометрические элементы',
+                            'Примеры применения'
+                        ]
+                    },
+                    {
+                        id: 'photography',
+                        category: 'identity',
+                        name: 'Руководство по фотографии',
+                        description: 'Стиль и правила съемки',
+                        icon: '📷',
+                        price: 700,
+                        includes: [
+                            'Стиль фотографии',
+                            'Примеры хороших фото',
+                            'Примеры плохих фото',
+                            'Рекомендации по съемке',
+                            'Обработка изображений'
+                        ]
+                    },
+                    {
+                        id: 'illustration',
+                        category: 'identity',
+                        name: 'Иллюстративный стиль',
+                        description: 'Стиль иллюстраций для бренда',
+                        icon: '🎭',
+                        price: 1000,
+                        includes: [
+                            'Стиль иллюстраций',
+                            'Примеры иллюстраций',
+                            'Цветовая схема',
+                            'Техника исполнения',
+                            'Примеры применения'
+                        ]
+                    },
+                    // Дополнительные услуги
+                    {
+                        id: 'business-cards',
+                        category: 'additional',
+                        name: 'Визитные карточки',
+                        description: 'Дизайн визитных карточек',
+                        icon: '💼',
+                        price: 400,
+                        includes: [
+                            'Дизайн лицевой стороны',
+                            'Дизайн обратной стороны',
+                            'Варианты материалов',
+                            'Макеты для печати'
+                        ]
+                    },
+                    {
+                        id: 'letterhead',
+                        category: 'additional',
+                        name: 'Бланки и конверты',
+                        description: 'Фирменные бланки и конверты',
+                        icon: '✉️',
+                        price: 600,
+                        includes: [
+                            'Дизайн бланка',
+                            'Дизайн конверта',
+                            'Макеты для печати',
+                            'Цифровые шаблоны'
+                        ]
+                    },
+                    {
+                        id: 'presentation',
+                        category: 'additional',
+                        name: 'Шаблоны презентаций',
+                        description: 'Фирменные шаблоны для презентаций',
+                        icon: '📊',
+                        price: 800,
+                        includes: [
+                            'Шаблоны PowerPoint/Keynote',
+                            'Титульные слайды',
+                            'Слайды контента',
+                            'Иконки и элементы',
+                            'Примеры использования'
+                        ]
+                    },
+                    {
+                        id: 'email-templates',
+                        category: 'additional',
+                        name: 'Шаблоны email',
+                        description: 'Фирменные шаблоны для email-рассылок',
+                        icon: '📧',
+                        price: 600,
+                        includes: [
+                            'Шаблоны для рассылок',
+                            'Шаблоны для транзакций',
+                            'Адаптивная верстка',
+                            'HTML и PSD файлы'
+                        ]
+                    },
+                    {
+                        id: 'social-media',
+                        category: 'additional',
+                        name: 'SMM пакет',
+                        description: 'Шаблоны для социальных сетей',
+                        icon: '📱',
+                        price: 1600,
+                        includes: [
+                            'Шаблоны постов',
+                            'Обложки для соцсетей',
+                            'Stories шаблоны',
+                            'Адаптация под платформы',
+                            'Примеры использования'
+                        ]
+                    },
+                    {
+                        id: 'merchandise',
+                        category: 'additional',
+                        name: 'Мерчендайз',
+                        description: 'Дизайн фирменной продукции',
+                        icon: '👕',
+                        price: 1800,
+                        includes: [
+                            'Дизайн футболок',
+                            'Дизайн сумок',
+                            'Дизайн канцелярии',
+                            'Примеры применения',
+                            'Рекомендации по производству'
+                        ]
+                    },
+                    {
+                        id: 'packaging',
+                        category: 'additional',
+                        name: 'Упаковка',
+                        description: 'Дизайн упаковки продукции',
+                        icon: '📦',
+                        price: 1200,
+                        includes: [
+                            'Дизайн основной упаковки',
+                            'Варианты упаковки',
+                            'Макеты для печати',
+                            '3D визуализация',
+                            'Рекомендации по материалам'
+                        ]
+                    },
+                    {
+                        id: 'outdoor',
+                        category: 'additional',
+                        name: 'Наружная реклама',
+                        description: 'Дизайн для наружной рекламы',
+                        icon: '🪧',
+                        price: 900,
+                        includes: [
+                            'Билборды',
+                            'Вывески',
+                            'Баннеры',
+                            'Макеты для печати',
+                            'Рекомендации по размещению'
+                        ]
+                    },
+                    // Цифровые решения
+                    {
+                        id: 'vector-storage',
+                        category: 'digital',
+                        name: 'Векторное хранилище',
+                        description: 'Облачное хранилище всех векторных файлов',
+                        icon: '☁️',
+                        price: 500,
+                        includes: [
+                            'Хранение всех векторных файлов',
+                            'Организация по категориям',
+                            'Поиск и фильтрация',
+                            'Доступ 24/7',
+                            'Резервное копирование'
+                        ]
+                    },
+                    {
+                        id: 'personal-cabinet',
+                        category: 'digital',
+                        name: 'Личный кабинет',
+                        description: 'Персональный доступ ко всем ресурсам',
+                        icon: '👤',
+                        price: 800,
+                        includes: [
+                            'Личный кабинет клиента',
+                            'Доступ ко всем файлам',
+                            'История версий',
+                            'Загрузка/скачивание',
+                            'Комментарии и правки',
+                            'Уведомления об обновлениях'
+                        ]
+                    },
+                    {
+                        id: 'file-storage',
+                        category: 'digital',
+                        name: 'Хранение файлов (1 год)',
+                        description: 'Годовое хранение всех исходников',
+                        icon: '💾',
+                        price: 300,
+                        includes: [
+                            'Хранение всех исходников',
+                            'AI, EPS, PDF файлы',
+                            'PSD, Sketch, Figma файлы',
+                            'Фотографии и изображения',
+                            'Резервное копирование',
+                            'Техническая поддержка'
+                        ]
+                    },
+                    {
+                        id: 'file-storage-2',
+                        category: 'digital',
+                        name: 'Хранение файлов (2 года)',
+                        description: 'Двухлетнее хранение всех исходников',
+                        icon: '💾',
+                        price: 500,
+                        includes: [
+                            'Хранение всех исходников',
+                            'AI, EPS, PDF файлы',
+                            'PSD, Sketch, Figma файлы',
+                            'Фотографии и изображения',
+                            'Резервное копирование',
+                            'Техническая поддержка',
+                            'Приоритетная поддержка'
+                        ]
+                    },
+                    {
+                        id: 'file-storage-3',
+                        category: 'digital',
+                        name: 'Хранение файлов (3 года)',
+                        description: 'Трехлетнее хранение всех исходников',
+                        icon: '💾',
+                        price: 700,
+                        includes: [
+                            'Хранение всех исходников',
+                            'AI, EPS, PDF файлы',
+                            'PSD, Sketch, Figma файлы',
+                            'Фотографии и изображения',
+                            'Резервное копирование',
+                            'Техническая поддержка',
+                            'Приоритетная поддержка',
+                            'Бесплатные обновления'
+                        ]
+                    },
+                    {
+                        id: 'source-files',
+                        category: 'digital',
+                        name: 'Исходные файлы',
+                        description: 'Все исходные файлы в различных форматах',
+                        icon: '📁',
+                        price: 500,
+                        includes: [
+                            'AI (Adobe Illustrator)',
+                            'EPS файлы',
+                            'PDF файлы',
+                            'PSD (Photoshop)',
+                            'Figma файлы',
+                            'SVG файлы',
+                            'PNG в различных размерах'
+                        ]
+                    },
+                    {
+                        id: 'brand-portal',
+                        category: 'digital',
+                        name: 'Бренд-портал',
+                        description: 'Онлайн-платформа с доступом к брендбуку',
+                        icon: '🌐',
+                        price: 2500,
+                        includes: [
+                            'Онлайн-версия брендбука',
+                            'Интерактивные примеры',
+                            'Генератор логотипов',
+                            'Скачивание файлов',
+                            'Обновления в реальном времени',
+                            'Мобильная версия',
+                            'Многоязычность'
+                        ]
+                    },
+                    {
+                        id: 'api-access',
+                        category: 'digital',
+                        name: 'API доступ',
+                        description: 'API для интеграции бренд-ресурсов',
+                        icon: '🔌',
+                        price: 1000,
+                        includes: [
+                            'REST API',
+                            'Документация',
+                            'Примеры интеграции',
+                            'Техническая поддержка',
+                            'Обновления API'
+                        ]
+                    },
+                    // Казино UIX блоки
+                    {
+                        id: 'casino-research',
+                        category: 'casino',
+                        name: 'Исследование и стратегия',
+                        description: 'Анализ конкурентов, исследование пользователей, персоны',
+                        icon: '🔬',
+                        price: 3500,
+                        includes: [
+                            'Анализ конкурентов (Stake.com, Beton.win)',
+                            'User Research (интервью, опросы)',
+                            'Определение целевой аудитории',
+                            'Создание персон пользователей',
+                            'User Journey Map'
+                        ]
+                    },
+                    {
+                        id: 'casino-architecture',
+                        category: 'casino',
+                        name: 'Информационная архитектура',
+                        description: 'Sitemap, навигация, User Flow Map, wireframes',
+                        icon: '🗺️',
+                        price: 3500,
+                        includes: [
+                            'Структура сайта (Sitemap)',
+                            'Навигационная структура',
+                            'Карта пользовательских потоков',
+                            'Wireframing основных страниц',
+                            'Прототипирование навигации'
+                        ]
+                    },
+                    {
+                        id: 'casino-ui',
+                        category: 'casino',
+                        name: 'UI дизайн',
+                        description: 'Визуальный дизайн всех ключевых страниц',
+                        icon: '🎨',
+                        price: 12000,
+                        includes: [
+                            'Дизайн главной страницы',
+                            'Дизайн раздела Казино',
+                            'Дизайн раздела Спорт',
+                            'Дизайн промоакций',
+                            'Дизайн личного кабинета',
+                            'Дизайн форм и модальных окон'
+                        ]
+                    },
+                    {
+                        id: 'casino-prototyping',
+                        category: 'casino',
+                        name: 'Прототипирование и анимация',
+                        description: 'Интерактивные прототипы, микро-анимации',
+                        icon: '🎬',
+                        price: 5500,
+                        includes: [
+                            'Интерактивные прототипы (Figma/Adobe XD)',
+                            'Микро-анимации интерфейса',
+                            'Анимации переходов между страницами',
+                            'Анимации состояний компонентов',
+                            'Анимации обратной связи',
+                            'Прототипирование мобильной версии'
+                        ]
+                    },
+                    {
+                        id: 'casino-userflows',
+                        category: 'casino',
+                        name: 'Проработка пользовательских потоков',
+                        description: 'Детальная проработка User Flows, диаграммы',
+                        icon: '🔄',
+                        price: 5000,
+                        includes: [
+                            'Детальная проработка User Flows',
+                            'Диаграммы пользовательских сценариев',
+                            'Прототипирование ключевых сценариев',
+                            'Usability-тестирование',
+                            'Оптимизация конверсионных воронок',
+                            'Подготовка презентации всех флоу' 
+                        ]
+                    },
+                    {
+                        id: 'casino-styleguide',
+                        category: 'casino',
+                        name: 'Дизайн-система и Style Guide',
+                        description: 'Полный Style Guide: цвета, типографика, сетка',
+                        icon: '📐',
+                        price: 4000,
+                        includes: [
+                            'Полный Style Guide',
+                            'Цветовая палитра с описанием',
+                            'Типографическая система',
+                            'Система отступов и сетка',
+                            'Правила использования иконок',
+                            'Правила использования изображений',
+                            'Тон и копирайтинг'
+                        ]
+                    },
+                    {
+                        id: 'casino-components',
+                        category: 'casino',
+                        name: 'Компонентная библиотека',
+                        description: 'Библиотека UI компонентов с документацией',
+                        icon: '🧩',
+                        price: 6500,
+                        includes: [
+                            'Библиотека UI компонентов (кнопки, формы, карточки, модальные окна, навигация, уведомления, Betting Slip, фильтры, промо-баннеры)',
+                            'Документация компонентов',
+                            'Варианты состояний компонентов',
+                            'Интерактивные примеры',
+                            'Руководство по использованию'
+                        ]
+                    },
+                    {
+                        id: 'casino-uikit',
+                        category: 'casino',
+                        name: 'UI Kit',
+                        description: 'Готовый UI Kit для разработчиков',
+                        icon: '📦',
+                        price: 3500,
+                        includes: [
+                            'Готовый UI Kit для разработчиков',
+                            'Экспорт компонентов (Figma/Code)',
+                            'Спецификации для разработки',
+                            'Адаптивные варианты компонентов',
+                            'Темная/светлая тема (если требуется)'
+                        ]
+                    },
+                    {
+                        id: 'casino-mobile',
+                        category: 'casino',
+                        name: 'Мобильный дизайн',
+                        description: 'Адаптация дизайна для мобильных устройств',
+                        icon: '📱',
+                        price: 5500,
+                        includes: [
+                            'Адаптация дизайна для мобильных устройств',
+                            'Мобильная навигация',
+                            'Оптимизация для touch-интерфейсов',
+                            'Мобильные версии ключевых страниц',
+                            'Прототипирование мобильного опыта'
+                        ]
+                    },
+                    {
+                        id: 'casino-specialized',
+                        category: 'casino',
+                        name: 'Специализированные интерфейсы',
+                        description: 'Дизайн игровых интерфейсов, Betting Slip, live-ставки',
+                        icon: '🎮',
+                        price: 8000,
+                        includes: [
+                            'Дизайн игровых интерфейсов (слоты, рулетка, блэкджек, покер)',
+                            'Дизайн интерфейса ставок (Betting Slip)',
+                            'Дизайн live-ставок',
+                            'Дизайн live-казино',
+                            'Дизайн турниров и соревнований'
+                        ]
+                    },
+                    {
+                        id: 'casino-additional',
+                        category: 'casino',
+                        name: 'Дополнительные услуги казино',
+                        description: 'Email-шаблоны, push-уведомления, рекламные баннеры',
+                        icon: '🎯',
+                        price: 3000,
+                        includes: [
+                            'Дизайн email-шаблонов',
+                            'Дизайн push-уведомлений',
+                            'Дизайн рекламных баннеров',
+                            'Дизайн лендингов для промоакций',
+                            'Дизайн иконок и иллюстраций'
+                        ]
+                    },
+                    // Примеры брендбуков
+                    {
+                        id: 'example-despace',
+                        category: 'examples',
+                        name: 'DeSpace - Брендбук',
+                        description: 'Multi-chain DeFi and NFT protocol',
+                        icon: '📚',
+                        price: 0,
+                        example: true,
+                        link: 'https://drive.google.com/file/d/1KKD4DULNjcslkotaPaFA5XAqdF9o65wX/preview',
+                        image: 'https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/atMhuU7NCLlqLlC884Uy/pub/UYDIkI6uoAqzsQaxFRAL.jpg',
+                        includes: ['UI/UX Design', 'Web design', 'Whitepaper', 'Logotype']
+                    },
+                    {
+                        id: 'example-zoa',
+                        category: 'examples',
+                        name: 'ZoA Game - Брендбук',
+                        description: 'PVP/PVE, Play-to-Earn, NFT-based auto battler',
+                        icon: '📚',
+                        price: 0,
+                        example: true,
+                        link: 'https://file.notion.so/f/f/402e591d-cc75-4497-9880-4119f459d9be/4f0e5c67-e46b-4085-a60e-da0207d583ad/ZoA_WP_-_18_april_2022(HD).pdf',
+                        image: 'https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/atMhuU7NCLlqLlC884Uy/pub/Nm9YYzC0GTBJgiDr9MXk.jpg',
+                        includes: ['Website', '3D Modeling', 'Pitch Deck', 'Whitepaper']
+                    },
+                    {
+                        id: 'example-prizm',
+                        category: 'examples',
+                        name: 'Prizm - Брендбук',
+                        description: '100% decentralized cryptocurrency',
+                        icon: '📚',
+                        price: 0,
+                        example: true,
+                        link: 'https://drive.google.com/file/d/1ofkZ6qlpBSMWDvyx5uUnCN0mDZbaFnEl/preview',
+                        image: 'https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/atMhuU7NCLlqLlC884Uy/pub/8ugs2FpuqVfWd13F6OdX.jpg',
+                        includes: ['Website', 'Whitepaper']
+                    },
+                    {
+                        id: 'example-beton',
+                        category: 'examples',
+                        name: 'Beton.win - Брендбук',
+                        description: 'Онлайн-казино и спортивные ставки',
+                        icon: '📚',
+                        price: 0,
+                        example: true,
+                        link: 'https://drive.google.com/file/d/1S9zc6Xz8X6C1Bhchj0rWUVVuErAPLgby/preview',
+                        image: 'https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/atMhuU7NCLlqLlC884Uy/pub/11EBEVmL4DvAlVdCRhyp.jpg',
+                        includes: ['Brandbook', 'Web design']
+                    },
+                    {
+                        id: 'example-crypton',
+                        category: 'examples',
+                        name: 'Crypton - Брендбук',
+                        description: 'Криптовалютная платформа',
+                        icon: '📚',
+                        price: 0,
+                        example: true,
+                        link: 'https://drive.google.com/file/d/1PGg7lypGVHVKUDH26D-9x63oWams_xD8/preview',
+                        image: 'https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/atMhuU7NCLlqLlC884Uy/pub/tfCvXv3L0PcaE6tqq9rb.jpg',
+                        includes: ['Brandbook']
+                    },
+                    {
+                        id: 'example-other1',
+                        category: 'examples',
+                        name: 'Проект 1 - Брендбук',
+                        description: 'Пример брендбука',
+                        icon: '📚',
+                        price: 0,
+                        example: true,
+                        link: 'https://drive.google.com/file/d/1nTd84jo_x8vTs9qBJK9r8aFmBQCj6xUa/preview',
+                        image: 'https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/atMhuU7NCLlqLlC884Uy/pub/ItngneqGh9GAbooBiEDA.jpg',
+                        includes: ['Brandbook']
+                    },
+                    {
+                        id: 'example-other2',
+                        category: 'examples',
+                        name: 'Проект 2 - Брендбук',
+                        description: 'Пример брендбука',
+                        icon: '📚',
+                        price: 0,
+                        example: true,
+                        link: 'https://drive.google.com/file/d/1C50rdY_rm0J5cV-47U9RnRCMwNIvl2WK/preview',
+                        image: 'https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/atMhuU7NCLlqLlC884Uy/pub/QdW0ph5hrFybB92Qb9J4.jpg',
+                        includes: ['Brandbook']
+                    },
+                    {
+                        id: 'example-other3',
+                        category: 'examples',
+                        name: 'Проект 3 - Брендбук',
+                        description: 'Пример брендбука',
+                        icon: '📚',
+                        price: 0,
+                        example: true,
+                        link: 'https://drive.google.com/file/d/196UTGgiQ3JOt7BcaEO36Rz_76CaRlwco/preview',
+                        image: 'https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/atMhuU7NCLlqLlC884Uy/pub/2OLzEvsDBxFZhPtkDAuB.jpg',
+                        includes: ['Brandbook']
+                    },
+                    {
+                        id: 'example-other4',
+                        category: 'examples',
+                        name: 'Проект 4 - Брендбук',
+                        description: 'Пример брендбука',
+                        icon: '📚',
+                        price: 0,
+                        example: true,
+                        link: 'https://drive.google.com/file/d/1NBVfVuCuBX80rQO1J2bUXPbV-YxujeiM/preview',
+                        image: 'https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/atMhuU7NCLlqLlC884Uy/pub/H4h57H3M4i000SiwEqZW.jpg',
+                        includes: ['Brandbook']
+                    },
+                    {
+                        id: 'example-other5',
+                        category: 'examples',
+                        name: 'Проект 5 - Брендбук',
+                        description: 'Пример брендбука',
+                        icon: '📚',
+                        price: 0,
+                        example: true,
+                        link: 'https://drive.google.com/file/d/15GMcw6Eex56btUAAgk12uzaAp-f2Ww6d/preview',
+                        image: 'https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/atMhuU7NCLlqLlC884Uy/pub/qAFn9FKTsEK7xI1Wett2.jpeg',
+                        includes: ['Brandbook']
+                    }
+                ],
+
+                cart: [],
+
+                get filteredServices() {
+                    if (this.selectedCategory === 'all') {
+                        return this.services;
+                    }
+                    return this.services.filter(s => s.category === this.selectedCategory);
+                },
+
+                get subtotal() {
+                    return this.cart.reduce((sum, item) => {
+                        const basePrice = item.basePrice || item.price || this.basePrices[item.id] || 0;
+                        return sum + basePrice;
+                    }, 0);
+                },
+
+                get vat() {
+                    return this.subtotal * 0.20;
+                },
+
+                get total() {
+                    return this.subtotal + this.vat;
+                },
+
+                getPriceInCurrency(price, targetCurrency = null) {
+                    const target = targetCurrency || this.currency;
+                    if (target === 'EUR') {
+                        return price;
+                    }
+                    const rate = this.exchangeRates.EUR[target];
+                    return price * rate;
+                },
+
+                updateCurrency() {
+                    // Обновляем цены в корзине
+                    this.cart = this.cart.map(item => {
+                        const basePrice = item.basePrice || this.basePrices[item.id] || item.price;
+                        return {
+                            ...item,
+                            basePrice: basePrice,
+                            price: this.getPriceInCurrency(basePrice)
+                        };
+                    });
+                },
+
+                toggleService(service) {
+                    if (service.example) return; // Не добавляем примеры в корзину
+                    const index = this.cart.findIndex(item => item.id === service.id);
+                    if (index > -1) {
+                        this.cart.splice(index, 1);
+                    } else {
+                        const basePrice = this.basePrices[service.id] || service.price;
+                        this.cart.push({
+                            ...service,
+                            basePrice: basePrice,
+                            price: this.getPriceInCurrency(basePrice)
+                        });
+                    }
+                },
+
+                isInCart(serviceId) {
+                    return this.cart.some(item => item.id === serviceId);
+                },
+
+                removeFromCart(serviceId) {
+                    this.cart = this.cart.filter(item => item.id !== serviceId);
+                },
+
+                formatPrice(price) {
+                    return new Intl.NumberFormat('ru-RU', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                    }).format(price);
+                },
+
+                checkout() {
+                    if (this.cart.length === 0) return;
+                    
+                    const order = {
+                        items: this.cart.map(item => ({
+                            id: item.id,
+                            name: item.name,
+                            price: item.basePrice || item.price,
+                            priceInCurrency: this.getPriceInCurrency(item.basePrice || item.price)
+                        })),
+                        subtotal: this.subtotal,
+                        subtotalInCurrency: this.getPriceInCurrency(this.subtotal),
+                        vat: this.vat,
+                        vatInCurrency: this.getPriceInCurrency(this.vat),
+                        total: this.total,
+                        totalInCurrency: this.getPriceInCurrency(this.total),
+                        currency: this.currency,
+                        date: new Date().toISOString()
+                    };
+                    
+                    console.log('Order:', order);
+                    
+                    const orderText = `Заказ оформлен!\n\n` +
+                        `Итого: ${this.formatPrice(this.getPriceInCurrency(this.total))} ${this.currency}\n` +
+                        (this.currency !== 'RUB' ? `≈ ${this.formatPrice(this.getPriceInCurrency(this.total, 'RUB'))} RUB\n` : '') +
+                        (this.currency !== 'USD' ? `≈ ${this.formatPrice(this.getPriceInCurrency(this.total, 'USD'))} USD\n` : '') +
+                        `\nКоличество позиций: ${this.cart.length}\n\n` +
+                        `Детали заказа отправлены в консоль.`;
+                    
+                    alert(orderText);
+                    
+                    // Здесь можно добавить отправку на сервер или в Telegram
+                }
+            }
+        }
+    </script>
+</body>
+</html>
